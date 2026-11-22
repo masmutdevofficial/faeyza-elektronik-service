@@ -93,6 +93,8 @@ Warna dominan mengikuti biru logo: `primary_color` #0756b5, `accent_color` #dcec
 
 ## Invoice / penyesuaian referensi
 
+Invoice servis Selesai/Sudah Diambil dengan tanggal garansi menampilkan catatan masa garansi sampai tanggal tersebut. Tanggal terakhir masih aktif; mulai hari berikutnya muncul “Masa garansi sudah kadaluwarsa.” Perhitungan memakai tanggal server Asia/Jakarta setiap invoice dibuka. Garansi kosong tidak memunculkan catatan. Panduan upload manual dua file ada di [docs/UPDATE-CATATAN-GARANSI.md](docs/UPDATE-CATATAN-GARANSI.md); tidak perlu migrasi database.
+
 Ikon aplikasi menggunakan SVG resmi **Material Design Icons (MDI) 7.4.47**, tersimpan di `public/assets/icons/mdi/`. Lisensi dan asal paket tersedia dalam folder tersebut. Helper `mdi()` di `app/helpers.php` menampilkan ikon memakai `currentColor` dan `aria-hidden`; tidak ada ketergantungan CDN, font eksternal, npm, atau Node.js saat produksi. Banner admin menggunakan ilustrasi perangkat dari MDI, gradasi biru, ringkasan antrean aktual, dan tautan langsung ke servis serta invoice. Banner konsumen tetap memuat informasi pemantauan perangkat.
 
 Template terpisah di `views/invoice.php`; tampilan nota di `public/assets/invoice.css`, aturan cetak di `public/assets/print.css`. Tombol Cetak invoice memanggil `window.print()`. Pilih A4, skala default, Save as PDF atau printer lokal. Nonaktifkan header/footer tambahan browser untuk tampilan paling bersih. Menu tidak ikut tercetak; teks panjang mengalir ke halaman lanjutan. Tidak ada dependency PDF produksi.

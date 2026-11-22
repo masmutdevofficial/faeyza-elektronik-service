@@ -10,4 +10,6 @@ try {
  if($LASTEXITCODE){throw 'Migrasi testing gagal'}
  & $Php tests/run.php --reset-test
  if($LASTEXITCODE){throw 'Tes gagal, lihat tests/artifacts/integration-results.json'}
+ & $Php tests/invoice-warranty.php
+ if($LASTEXITCODE){throw 'Tes catatan garansi gagal, lihat tests/artifacts/warranty-template-results.json'}
 }finally{Pop-Location}

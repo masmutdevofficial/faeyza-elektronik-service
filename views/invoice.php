@@ -2,6 +2,8 @@
 $b=brand();
 $title='Invoice '.$order['invoice_number'];
 $accessories=json_decode($order['accessories'],true);
+$warrantyDate=Orders::isComplete($order)?($order['warranty_date']??null):null;
+$warrantyExpired=$warrantyDate && $warrantyDate<Clock::today();
 ?>
 <!doctype html>
 <html lang="id">
@@ -9,7 +11,7 @@ $accessories=json_decode($order['accessories'],true);
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?=e($title)?> · <?=e($b['name'])?></title>
-    <link rel="stylesheet" href="assets/invoice.css?v=5">
+    <link rel="stylesheet" href="assets/invoice.css?v=6">
     <link rel="stylesheet" href="assets/print.css">
     <script src="assets/invoice-print.js?v=1" defer></script>
 </head>
@@ -72,7 +74,7 @@ $accessories=json_decode($order['accessories'],true);
                     <div><dt>Pengerjaan di</dt><dd><?=e($order['location'])?></dd></div>
                     <div><dt>Status servis</dt><dd><?=e($order['status'])?></dd></div>
                     <div><dt>Selesai service</dt><dd><?=e(human_date(Orders::isComplete($order)?$order['completed_date']:null))?></dd></div>
-                    <div><dt>Garansi sampai</dt><dd><?=e(human_date(Orders::isComplete($order)?$order['warranty_date']:null))?></dd></div>
+                    <div><dt>Garansi sampai</dt><dd><?=e(human_date($warrantyDate))?></dd></div>
                 </dl>
             </td>
             <td data-heading="Biaya" class="nota-cost-cell">
@@ -88,6 +90,7 @@ $accessories=json_decode($order['accessories'],true);
     <section class="nota-notes" aria-label="Catatan servis">
         <p><strong>Catatan :</strong> <?=nl2br(e($order['notes']?:'-'))?></p>
         <?php if($order['technician_notes']!==''): ?><p><strong>Teknisi :</strong> <?=nl2br(e($order['technician_notes']))?></p><?php endif; ?>
+        <?php if($warrantyDate): ?><p class="nota-warranty" data-testid="warranty-note" data-warranty-status="<?=$warrantyExpired?'expired':'active'?>"><?=$warrantyExpired?'Masa garansi sudah kadaluwarsa.':'Masa garansi layanan tersedia sampai '.e(human_date($warrantyDate)).'.'?></p><?php endif; ?>
     </section>
     <div class="nota-bottom">
         <section class="nota-terms">

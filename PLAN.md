@@ -179,3 +179,11 @@ Status deployment: COMPLETE. Kedua container healthy, admin login/logout/login u
 - [x] 490 native + 7 izin runtime + 202 browser regresi + 30 browser penghapusan + 21 browser tipe + 14 JS + 42 PDF PASS (806).
 - [x] Screenshot nota/konfirmasi mobile diperiksa; detail invoice/konfirmasi diuji 375/768/1440px. Panduan hosting dan aturan stok diperbarui.
 - [ ] Izin DELETE dan redeploy produksi belum diterapkan; tidak ada data produksi yang dihapus.
+
+## Catatan masa garansi pada invoice
+
+- [x] Catatan aktif sampai tanggal garansi (inklusif); setelah lewat tampil kadaluwarsa berdasarkan tanggal Asia/Jakarta.
+- [x] Kolom kosong dan status nonfinal tidak memunculkan catatan; aturan input garansi tetap Selesai/Sudah Diambil.
+- [x] Tampilan/cetak sama untuk admin dan konsumen; dua file runtime tanpa migrasi database.
+- [x] 42 template + 33 browser/tata letak/cetak + 31 PDF PASS (106); 375/768/1440px dan enam dokumen A4 diuji.
+- [x] Screenshot hasil PDF aktif/kadaluwarsa diperiksa; instruksi file upload manual disiapkan.

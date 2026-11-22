@@ -43,6 +43,8 @@ body.invoice-body{margin:0;background:#edf0f3;color:var(--nota-ink);font:12px Ar
 .nota-notes{border:1px solid var(--nota-line);padding:10px 7px;min-height:49px;margin-bottom:20px;font-size:11px}
 .nota-notes p{margin:0 0 5px;line-height:1.5}
 .nota-notes p:last-child{margin-bottom:0}
+.nota-notes .nota-warranty{margin-top:8px;padding-left:8px;border-left:3px solid #13568d;break-inside:avoid;font-weight:bold;color:#13568d}
+.nota-notes .nota-warranty[data-warranty-status="expired"]{border-left-color:#ad243a;color:#ad243a}
 .nota-bottom{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px;align-items:start}
 .nota-terms h3{font-size:13px;margin:1px 0 11px}
 .nota-terms ul{padding-left:17px;margin:0;font-size:11px;line-height:1.5}

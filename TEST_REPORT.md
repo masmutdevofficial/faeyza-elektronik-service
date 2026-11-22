@@ -1,5 +1,21 @@
 # Laporan Pengujian — Faeyza Elektronik Service
 
+## Catatan masa garansi pada invoice — 21 November 2026
+
+Invoice Selesai/Sudah Diambil dengan warranty_date menampilkan “Masa garansi layanan tersedia sampai DD/MM/YYYY.” sampai dan termasuk tanggal tersebut. Mulai hari berikutnya tampil “Masa garansi sudah kadaluwarsa.” Tanggal server memakai Asia/Jakarta melalui Clock.today; test clock hanya berlaku pada lingkungan testing. Garansi kosong dan tanggal legacy pada status nonfinal tidak memunculkan catatan. Perhitungan dilakukan kembali saat invoice dibuka, tanpa mengubah status atau data servis.
+
+Perubahan runtime hanya views/invoice.php dan public/assets/invoice.css (query stylesheet v6). Catatan berada dalam Catatan servis, ikut dicetak, dan mempunyai aksen biru/merah beserta teks eksplisit. Tidak ada migrasi, perubahan hak database, atau dependensi produksi tambahan. Panduan upload manual tersedia di docs/UPDATE-CATATAN-GARANSI.md.
+
+| Suite | Bukti/perintah aktual | Hasil |
+| --- | --- | --- |
+| Template PHP | `php tests/invoice-warranty.php`; warranty-template-output.txt, warranty-template-results.json; 13 skenario termasuk aktif/hari terakhir/expired/NULL/kosong/Sudah Diambil/lima nonfinal/batas tahun/kabisat, kesamaan admin-pelanggan, zona waktu, clock produksi, escaping | 42 PASS, 0 FAIL |
+| Browser dan tata letak | `node tests/invoice-warranty-ui.mjs` dengan Playwright lokal headless/profil sementara; warranty-browser-output.txt, warranty-browser-results.json; template nyata dengan fixture sintetis, 375/768/1440px, catatan dan toolbar pada media print, enam PDF dari engine cetak browser | 33 PASS, 0 FAIL |
+| Isi PDF | `python tests/check-warranty-pdf.py`; warranty-pdf-output.txt, warranty-pdf-results.json; catatan aktif/hari terakhir/expired/kosong/nonfinal dan teks panjang, A4, tanpa toolbar, identitas/footer, standar satu halaman, sentinel utuh pada enam halaman panjang | 31 PASS, 0 FAIL |
+
+Total fase ini **106 PASS, 0 FAIL**. Dua file PHP terkait lulus lint. PDF aktif dan expired dirender dengan pdftoppm dan PNG diperiksa visual (warranty-active-print.png, warranty-expired-print.png); layout A4 tidak terpotong. Screenshot warranty-active-375.jpg juga diperiksa: catatan terbaca dan tidak overflow. Script pengujian template ditambahkan pada tests/test.ps1.
+
+Pengujian ini terfokus pada template yang berubah. Suite integrasi database penuh dari fase sebelumnya tidak dijalankan ulang; tidak ada database/server aplikasi yang dinyalakan atau data produksi yang diubah. PDF dan HTML QA menggunakan data sintetis dan template produksi, bukan bukti penerapan ke hosting. Tidak ada kegagalan yang ditemukan pada fase ini. Source akan dipush ke main sesuai permintaan; upload hosting dilakukan manual oleh pemilik.
+
 ## Hapus permanen akun dan invoice — 20 November 2026
 
 Hapus konsumen sekarang menghapus permanen users/customers, semua service_orders (invoice dan snapshot kontak/perangkat), service_order_parts, record_events profil dan bucket login nomor. Sesi lama langsung tidak berlaku. Hapus invoice hanya untuk admin pada nota/daftar Invoice dan juga menghapus data servis terkait, tanpa menghapus akun atau invoice lain. Fitur berlaku untuk baris lama maupun baru; konsumen arsip versi lama memiliki aksi Hapus permanen. Tidak ada auto-purge saat upgrade.
