@@ -73,7 +73,7 @@ Ubah identitas di `config/branding.php`: nama, nama pendek, deskripsi, tagline, 
 
 **Admin:** ringkasan menampilkan jumlah konsumen, total servis, baru, dalam proses, selesai, stok menipis, dan servis terbaru. Menu Konsumen menyediakan tambah/detail/edit dan riwayat. Data servis menyediakan cari/filter, detail, edit perangkat, status, tanggal selesai/garansi, catatan teknisi, dan total biaya. Pengajuan oleh admin harus memilih akun pemilik yang sah. Menu Invoice dapat mencari nomor invoice, nama, atau nomor HP semua konsumen. Menu Sparepart menyediakan tambah/edit metadata, stok masuk, histori, dan indikator stok minimum. Penggunaan komponen diatur dari detail servis.
 
-Nomor HP 08…, 628…, +628… dinormalisasi menjadi 628…. HP akun boleh diubah admin tanpa memutus relasi pemilik; invoice menyimpan snapshot nama/kontak/alamat ketika diterima. Admin dapat mengubah snapshot servis melalui Edit servis. Nomor invoice dan pemilik akun tidak dapat diubah melalui form maupun POST edit.
+Nomor HP 08…, 628…, +628… dinormalisasi menjadi 628…. HP akun boleh diubah admin tanpa memutus relasi pemilik. Saat admin mengubah nama atau alamat di **Edit konsumen**, kolom yang berubah ikut diperbarui pada seluruh invoice konsumen itu. Jika profil sudah benar tetapi invoice lama berbeda, centang **Samakan nama dan alamat di semua invoice** saat menyimpan. Opsi ini juga mengganti nama dan alamat khusus yang pernah diisi pada invoice tersebut. Admin masih dapat menyesuaikan kontak satu pesanan melalui **Edit servis**. Pencarian admin mengenali nama profil dan nama yang tercantum pada invoice.
 
 Biaya NULL tampil **-**; biaya 0 tampil **Rp0**; 150000 tampil **Rp150.000**. Harga beli/jual sparepart tidak menetapkan total invoice. Catatan teknisi terlihat oleh konsumen dan tercetak; jangan menulis rahasia internal di sana.
 
@@ -177,7 +177,7 @@ Pengujian browser tambahan: `runQuickStatus` pada tests/quick-status.mjs memakai
 
 ## Filter status dan cetak invoice
 
-Kartu ringkasan **Dalam proses** menghitung Menunggu Konfirmasi, Diterima, Dalam Pengerjaan, dan Menunggu Sparepart. Kartu **Selesai** menghitung Selesai dan Sudah Diambil. Dibatalkan tidak masuk kedua kelompok; tetap termasuk Total servis. Klik kartu membuka daftar kelompok yang sama. Dropdown menyediakan kelompok ringkasan serta masing-masing status servis. Kelompok hanya dipakai untuk pencarian, bukan status baru pada pesanan.
+Kartu **Baru** menghitung Menunggu Konfirmasi dan Diterima. Kartu **Dalam proses** menghitung Menunggu Konfirmasi, Diterima, Dalam Pengerjaan, dan Menunggu Sparepart. Kartu **Selesai** menghitung Selesai dan Sudah Diambil. Dibatalkan hanya masuk Total servis. Klik kartu untuk membuka daftar dengan kelompok yang sama. Dropdown juga menyediakan filter masing-masing status servis.
 
 Pilihan status pada daftar Servis/Invoice langsung menyaring hasil tanpa menekan Cari. Kolom pencarian tetap dapat dikirim dengan Cari atau Enter. Tombol Kembali menyelaraskan pilihan dengan hasil yang dipulihkan browser. Mengganti filter memulai dari halaman pertama; perubahan status cepat mempertahankan pencarian, filter, dan halaman asal. Pesanan yang tidak lagi cocok keluar dari hasil filter tersebut.
 

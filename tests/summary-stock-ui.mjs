@@ -11,6 +11,7 @@ if(!['127.0.0.1','localhost'].includes(new URL(base).hostname))throw new Error('
 const fixture=JSON.parse(await fs.readFile(new URL('./local-fixtures.json',import.meta.url),'utf8'));
 const fix=JSON.parse(await fs.readFile(new URL('./local-summary-stock-fixtures.json',import.meta.url),'utf8'));
 const filterFixture=JSON.parse(await fs.readFile(new URL('./local-filter-fixtures.json',import.meta.url),'utf8'));
+const contactFixture=JSON.parse(await fs.readFile(new URL('./local-customer-invoice-fixtures.json',import.meta.url),'utf8'));
 const artifact=name=>new URL('./artifacts/'+name,import.meta.url);
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
 const context=await browser.newContext({viewport:{width:1440,height:900}});const page=await context.newPage();const errors=[];
@@ -54,13 +55,26 @@ try {
     if(width===375){await page.locator('#stock-adjustment').scrollIntoViewIfNeeded();await save('summary-stock-adjustment-mobile.jpg');}
   }
   await goto('dashboard');const before=await cards();await goto('customer-delete&id='+fix.customer_id);await page.locator('[name="confirm"]').check();await click('Hapus konsumen');await goto('dashboard');const after=await cards();
-  check('30 hapus konsumen mengurangi total servis dan kelompok',before['Total servis']-after['Total servis']===8&&before['Dalam proses']-after['Dalam proses']===4&&before.Selesai-after.Selesai===2);
+  check('30 hapus konsumen mengurangi total servis dan kelompok',before['Total servis']-after['Total servis']===8&&before.Baru-after.Baru===2&&before['Dalam proses']-after['Dalam proses']===4&&before.Selesai-after.Selesai===2);
   check('30 servis terbaru tidak memuat konsumen dihapus',!(await page.locator('main').innerText()).includes('Ringkasan Hapus QA')&&!(await page.locator('main').innerText()).includes('Koreksi stok QA'));
   await goto('orders&q=Ringkasan+Hapus+QA');check('30 daftar servis aktif tidak menampilkan riwayat konsumen dihapus',(await page.locator('main').innerText()).includes('Servis tidak ditemukan'));
   await goto('invoices&q=Ringkasan+Hapus+QA');check('33 invoice konsumen dihapus permanen hilang dari pencarian',(await page.locator('main').innerText()).includes('Servis tidak ditemukan'));
   await goto('invoice&id='+fix.orders.Selesai);check('33 URL invoice konsumen dihapus tidak dapat dibuka',(await page.locator('main').innerText()).includes('404'));
   await goto('customer&id='+fix.customer_id);check('33 URL konsumen dihapus tidak dapat dipulihkan',(await page.locator('main').innerText()).includes('404'));
   for(const width of [375,768,1440]) {await viewport.set({width,height:900});await goto('dashboard');check('30 ringkasan '+width+'px tanpa overflow',await page.evaluate(w=>innerWidth===w&&document.documentElement.scrollWidth<=w,width));}
+  await viewport.set({width:375,height:900});await goto('dashboard');
+  await page.locator('.stat-card').filter({has:page.getByText('Baru',{exact:true})}).click();
+  check('35 klik kartu Baru memilih filter yang tepat',new URL(page.url()).searchParams.get('status')==='new'&&await page.locator('[data-status-filter]').inputValue()==='new');
+  const newBadges=await page.locator('tbody .badge').allTextContents();
+  check('35 kartu Baru berisi pesanan kedua status awal',newBadges.includes('Diterima')&&newBadges.includes('Menunggu Konfirmasi')&&newBadges.every(status=>['Diterima','Menunggu Konfirmasi'].includes(status.trim())));
+  await goto('customer-edit&id='+contactFixture.customer_id);
+  check('35 form edit konsumen mobile dapat menyelaraskan invoice',await page.getByRole('checkbox',{name:'Samakan nama dan alamat di semua invoice'}).isVisible()&&await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('[name="name"]').fill('Nama Browser QA');await page.locator('[name="address"]').fill('Alamat Browser QA');await click('Simpan konsumen');
+  for(const id of contactFixture.orders){
+    await goto('invoice&id='+id);const contact=await page.locator('[data-heading="Data Konsumen"]').innerText();
+    check('35 tiga invoice menerima nama dan alamat hasil edit browser',contact.includes('Nama Browser QA')&&contact.includes('Alamat Browser QA'));
+  }
+  await goto('invoices&q=Nama+Browser+QA');check('35 pencarian invoice menemukan ketiganya dengan nama baru',await page.locator('tbody tr').count()===3);
   check('30/31 tanpa runtime error JavaScript',errors.length===0);await write('summary-stock-browser-results.json',results);
   business=await runBrowserE2E({tab,viewport,fixture,save:name=>save('summary-stock-regression-'+name)});await write('summary-stock-business-results.json',business);console.log('PASS regression business '+business.results.length);
   dialog=await runQuickStatus({tab,viewport,fixture,business,save:name=>save('summary-stock-status-'+name)});await write('summary-stock-status-results.json',dialog);console.log('PASS regression dialog '+dialog.length);

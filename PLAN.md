@@ -187,3 +187,10 @@ Status deployment: COMPLETE. Kedua container healthy, admin login/logout/login u
 - [x] Tampilan/cetak sama untuk admin dan konsumen; dua file runtime tanpa migrasi database.
 - [x] 42 template + 33 browser/tata letak/cetak + 31 PDF PASS (106); 375/768/1440px dan enam dokumen A4 diuji.
 - [x] Screenshot hasil PDF aktif/kadaluwarsa diperiksa; instruksi file upload manual disiapkan.
+
+## Sinkronisasi kontak invoice dan kartu Baru
+
+- [x] Simpan perubahan nama/alamat pada profil dan seluruh invoice terkait dalam transaksi yang sama.
+- [x] Tambahkan opsi penyelarasan untuk invoice lama dan pencarian admin dengan nama profil terbaru.
+- [x] Hitung Menunggu Konfirmasi serta Diterima pada kartu Baru dan filter yang dibukanya. Antrean konfirmasi memakai hitungan khusus.
+- [x] Uji tiga invoice satu konsumen, rollback nomor duplikat, akses pelanggan, arsip, form kedaluwarsa dan perpindahan kelompok status.

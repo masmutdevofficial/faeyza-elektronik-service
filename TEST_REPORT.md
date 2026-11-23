@@ -1,5 +1,22 @@
 # Laporan Pengujian — Faeyza Elektronik Service
 
+## Sinkronisasi kontak invoice dan kartu Baru — 23 November 2026
+
+Edit nama atau alamat konsumen sebelumnya hanya memperbarui profil. Invoice membaca salinan kontak pada pesanan. Penyimpanan profil kini memperbarui kolom yang berubah pada semua invoice pemilik tersebut dalam transaksi yang sama. Opsi **Samakan nama dan alamat di semua invoice** menyelaraskan kedua kolom untuk data lama. Revisi pesanan mencegah form Edit servis yang masih terbuka menimpa hasil sinkronisasi. Pencarian admin mengenali nama profil saat ini dan nama yang tersimpan pada invoice.
+
+Kartu **Baru** sebelumnya memakai hitungan antrean konfirmasi sehingga pendaftaran admin berstatus Diterima tidak masuk. Ringkasan dan filter sekarang memakai grup yang sama, yaitu Menunggu Konfirmasi dan Diterima. Antrean konfirmasi memakai hitungannya sendiri. Servis Dalam Pengerjaan keluar dari Baru dan tetap dihitung dalam Dalam proses.
+
+| Pemeriksaan | Bukti | Hasil |
+| --- | --- | --- |
+| PHP dan HTTP | `tests/test.ps1` dengan PHP 8.5.12 dan MariaDB lokal. `contact-summary-integration.txt` dan `integration-results.json` di `tests/artifacts` | 520 PASS, termasuk 30 pemeriksaan baru |
+| Template garansi | `tests/invoice-warranty.php` lewat `tests/test.ps1` | 42 PASS |
+| Browser | `tests/summary-stock-ui.mjs` pada localhost dengan profil pengujian. `contact-summary-browser.txt` dan `summary-stock-ui-summary.json` | 209 PASS |
+| JavaScript | `node tests/invoice-filter-js.mjs` dan `contact-summary-js.txt` | 14 PASS |
+
+Total **785 PASS, 0 FAIL**. Sebanyak 62 file PHP lulus lint. Simulasi browser menyimpan satu perubahan profil, membuka tiga invoice yang sama, mencari semuanya dengan nama baru, dan mengeklik kartu Baru. Regresi mencakup bisnis servis lengkap, status cepat, penghapusan, stok, validasi, dan filter pada database pengujian terpisah. Tampilan ringkasan diuji pada lebar 375, 768, dan 1440 px. Pemeriksaan HTTP juga membuktikan akses pelanggan ditolak pada edit profil dan invoice milik konsumen lain tidak berubah.
+
+Untuk memasang pembaruan di hosting, salin `app/Domain.php`, `views/customer-form.php`, `views/dashboard.php`, dan `views/orders.php` ke lokasi yang sama pada proyek. Pembaruan memakai skema database yang sudah terpasang. Instalasi hosting akan diperbarui secara manual oleh pemilik.
+
 ## Catatan masa garansi pada invoice — 21 November 2026
 
 Invoice Selesai/Sudah Diambil dengan warranty_date menampilkan “Masa garansi layanan tersedia sampai DD/MM/YYYY.” sampai dan termasuk tanggal tersebut. Mulai hari berikutnya tampil “Masa garansi sudah kadaluwarsa.” Tanggal server memakai Asia/Jakarta melalui Clock.today; test clock hanya berlaku pada lingkungan testing. Garansi kosong dan tanggal legacy pada status nonfinal tidak memunculkan catatan. Perhitungan dilakukan kembali saat invoice dibuka, tanpa mengubah status atau data servis.

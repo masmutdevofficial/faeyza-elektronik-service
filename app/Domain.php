@@ -135,7 +135,11 @@ final class Accounts {
 }
 final class Orders {
     public const COMPLETED_STATUSES=['Selesai','Sudah Diambil'];
-    public const STATUS_GROUPS=['working'=>['Menunggu Konfirmasi','Diterima','Dalam Pengerjaan','Menunggu Sparepart'],'done'=>self::COMPLETED_STATUSES];
+    public const STATUS_GROUPS=[
+        'new'=>['Menunggu Konfirmasi','Diterima'],
+        'working'=>['Menunggu Konfirmasi','Diterima','Dalam Pengerjaan','Menunggu Sparepart'],
+        'done'=>self::COMPLETED_STATUSES,
+    ];
     public const STATUSES=['Menunggu Konfirmasi','Diterima','Dalam Pengerjaan','Menunggu Sparepart','Selesai','Sudah Diambil','Dibatalkan'];
     public const ITEMS=['TV','Speaker Aktif Bluetooth','Amplifier','Mixer Audio','Kipas Angin','Laptop','STB','Home Theatre'];
     public const BRANDS=['SONY','LG','Samsung','Sharp','Polytron','Coocaa','Aqua','Toshiba','Panasonic','Philips'];
@@ -255,9 +259,16 @@ final class Orders {
         });
     }
     public static function summary(array $actor): array {
-        $where='c.deleted_at IS NULL'; $params=[];
+        $counts=["COALESCE(SUM(s.status='Menunggu Konfirmasi'),0) waiting"];
+        $params=[];
+        foreach (self::STATUS_GROUPS as $group=>$statuses) {
+            $placeholders=implode(',',array_fill(0,count($statuses),'?'));
+            $counts[]="COALESCE(SUM(s.status IN ($placeholders)),0) AS `$group`";
+            array_push($params,...$statuses);
+        }
+        $where='c.deleted_at IS NULL';
         if ($actor['role']!=='admin') { $where.=' AND c.user_id=?'; $params[]=$actor['id']; }
-        return Database::one("SELECT COUNT(*) total,COALESCE(SUM(s.status='Menunggu Konfirmasi'),0) waiting,COALESCE(SUM(s.status IN ('Menunggu Konfirmasi','Diterima','Dalam Pengerjaan','Menunggu Sparepart')),0) working,COALESCE(SUM(s.status IN ('Selesai','Sudah Diambil')),0) done FROM service_orders s JOIN customers c ON c.id=s.customer_id WHERE ".$where,$params);
+        return Database::one('SELECT COUNT(*) total,'.implode(',',$counts).' FROM service_orders s JOIN customers c ON c.id=s.customer_id WHERE '.$where,$params);
     }
     public static function listing(array $actor,string $query='',?string $status=null,int $page=1,bool $includeArchived=false): array {
         $where=[]; $params=[];
@@ -266,8 +277,10 @@ final class Orders {
         if ($query!=='') {
             $search='%'.$query.'%'; $phone=$query;
             try { $phone=Validate::phone($query); } catch(ValidationException) {}
-            $where[]='(s.invoice_number LIKE ? OR s.customer_name LIKE ? OR s.contact_phone LIKE ? OR u.phone LIKE ?)';
             array_push($params,$search,$search,'%'.$phone.'%','%'.$phone.'%');
+            $currentName=$actor['role']==='admin'?' OR c.name LIKE ?':'';
+            $where[]='(s.invoice_number LIKE ? OR s.customer_name LIKE ? OR s.contact_phone LIKE ? OR u.phone LIKE ?'.$currentName.')';
+            if ($currentName!=='') $params[]=$search;
         }
         if ($status) {
             if (!self::validStatusFilter($status)) throw new ValidationException('Filter status tidak valid.');
@@ -283,11 +296,26 @@ final class Customers {
         Auth::admin($actor);
         if ($id===null) return Auth::register($d);
         $name=Validate::text($d,'name',150); $phone=Validate::phone($d['phone']??''); $address=Validate::text($d,'address');
-        try { Database::tx(function() use($id,$name,$phone,$address) {
+        $syncInvoices=Validate::integer($d['sync_invoices']??0,0,1)===1;
+        try { Database::tx(function() use($id,$name,$phone,$address,$syncInvoices) {
             $c=Database::one('SELECT * FROM customers WHERE id=? AND deleted_at IS NULL FOR UPDATE',[$id]);
             if (!$c) throw new ValidationException('Konsumen tidak ditemukan.');
             Database::query('UPDATE customers SET name=?,address=? WHERE id=?',[$name,$address,$id]);
             Database::query('UPDATE users SET phone=? WHERE id=?',[$phone,$c['user_id']]);
+            $invoiceFields=[];
+            if ($syncInvoices || $name!==$c['name']) $invoiceFields['customer_name']=$name;
+            if ($syncInvoices || $address!==$c['address']) $invoiceFields['address']=$address;
+            if (!$invoiceFields) return;
+
+            $assignments=[];
+            $differences=[];
+            foreach ($invoiceFields as $column=>$value) {
+                $assignments[]="$column=?";
+                $differences[]="BINARY $column <> BINARY ?";
+            }
+            $values=array_values($invoiceFields);
+            // Prevent open service forms from overwriting the propagated contact with stale data.
+            Database::query('UPDATE service_orders SET '.implode(',',$assignments).',revision=revision+1 WHERE customer_id=? AND ('.implode(' OR ',$differences).')',[...$values,$id,...$values]);
         }); } catch(mysqli_sql_exception $e) { if($e->getCode()===1062) throw new ValidationException('Nomor HP sudah digunakan akun lain.'); throw $e; }
         return $id;
     }
