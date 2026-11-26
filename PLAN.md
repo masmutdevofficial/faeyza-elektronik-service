@@ -194,3 +194,11 @@ Status deployment: COMPLETE. Kedua container healthy, admin login/logout/login u
 - [x] Tambahkan opsi penyelarasan untuk invoice lama dan pencarian admin dengan nama profil terbaru.
 - [x] Hitung Menunggu Konfirmasi serta Diterima pada kartu Baru dan filter yang dibukanya. Antrean konfirmasi memakai hitungan khusus.
 - [x] Uji tiga invoice satu konsumen, rollback nomor duplikat, akses pelanggan, arsip, form kedaluwarsa dan perpindahan kelompok status.
+
+## Booking, kontak, dan pendapatan
+
+- [x] Booking tanggal/jam WIB, jarak tiga jam, penolakan jadwal bentrok, agenda admin, dan jadwal pada detail/invoice.
+- [x] Kontak pelanggan dan bengkel, pencarian perangkat, keterangan sparepart, serta bagikan invoice ke WhatsApp.
+- [x] Laporan total biaya servis selesai menurut periode dan verifikasi password admin untuk hapus konsumen.
+- [x] Migrasi v5 dan panduan pembaruan hosting dengan daftar file.
+- [x] Regresi akhir 937 pemeriksaan lulus, termasuk migrasi ulang, HTTP, browser, dan PDF.

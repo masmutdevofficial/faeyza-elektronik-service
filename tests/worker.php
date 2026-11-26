@@ -5,7 +5,12 @@ putenv('APP_ENV=testing'); require dirname(__DIR__).'/app/bootstrap.php';
 while(microtime(true)<(float)$barrier) usleep(1000);
 try {
     $actor=Database::one('SELECT * FROM users WHERE id=?',[$uid]);
-    if($mode==='invoice') {
+    if($mode==='booking') {
+        $customer=Orders::customer($actor);
+        [$day,$time]=explode(' ',$target,2);
+        $id=Orders::create(['submission_key'=>token(),'received_date'=>Clock::today(),'customer_name'=>$customer['name'],'contact_phone'=>$customer['phone'],'address'=>$customer['address'],'item_name'=>'TV','brand'=>'SONY','model'=>'Race booking','complaint'=>'QA','location'=>'Bengkel','booking_date'=>$day,'booking_time'=>$time],$actor);
+        echo json_encode(['ok'=>true,'id'=>$id]);
+    } elseif($mode==='invoice') {
         $c=Orders::customer($actor);
         $submission=preg_match('/^[a-f0-9]{64}$/D',$target)?$target:token();
         $id=Orders::create(['submission_key'=>$submission,'received_date'=>'2026-11-17','customer_name'=>$c['name'],'contact_phone'=>$c['phone'],'address'=>$c['address'],'item_name'=>'TV','brand'=>'SONY','model'=>'Concurrent','accessories'=>[],'complaint'=>'Uji request bersamaan','location'=>'Bengkel'],$actor);

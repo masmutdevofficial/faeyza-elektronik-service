@@ -2,11 +2,11 @@
 declare(strict_types=1);
 $page=$_GET['page']??'dashboard';
 if (!is_string($page)) abort_page(404);
-$routes=['login','admin-login','register','logout','account','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit'];
+$routes=['login','admin-login','register','logout','account','contact','bookings','revenue','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit'];
 if (!in_array($page,$routes,true)) abort_page(404);
 $method=$_SERVER['REQUEST_METHOD'];
 if (!in_array($method,['GET','POST'],true)) { header('Allow: GET, POST'); abort_page(405); }
-$adminRoutes=['customers','customer','customer-new','customer-edit','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','parts','part','part-new','part-edit','service-edit','service-status'];
+$adminRoutes=['bookings','revenue','customers','customer','customer-new','customer-edit','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','parts','part','part-new','part-edit','service-edit','service-status'];
 $user=current_user();
 if (!in_array($page,['login','admin-login','register'],true)) $user=require_login(in_array($page,$adminRoutes,true)?'admin-login':'login');
 if (in_array($page,$adminRoutes,true)) $user=require_admin();
@@ -61,6 +61,32 @@ if ($page==='customer-password') {
     }
     render('customer-password',compact('customer','error')); return;
 }
+if ($page==='contact') {
+    if ($method!=='GET') abort_page(405);
+    render('contact'); return;
+}
+if ($page==='bookings') {
+    if ($method!=='GET') abort_page(405);
+    try { $day=Validate::date($_GET['day']??null)??Clock::today(); }
+    catch(ValidationException) { abort_page(400); }
+    $bookings=Database::all("SELECT * FROM service_orders
+        WHERE scheduled_at BETWEEN ? AND ? AND status<>'Dibatalkan' ORDER BY scheduled_at",[$day.' 00:00:00',$day.' 23:59:59']);
+    render('bookings',compact('day','bookings')); return;
+}
+if ($page==='revenue') {
+    if ($method!=='GET') abort_page(405);
+    $today=Clock::today();
+    try {
+        $from=Validate::date($_GET['from']??null)??substr($today,0,7).'-01';
+        $to=Validate::date($_GET['to']??null)??$today;
+        if ($from>$to) throw new ValidationException('Tanggal mulai harus sebelum atau sama dengan tanggal akhir.');
+        $revenue=Orders::revenue($user,$from,$to);
+    } catch(ValidationException $e) {
+        $from=$from??substr($today,0,7).'-01'; $to=$to??$today; $revenue=[];
+        $error=$e->getMessage(); http_response_code(422);
+    }
+    render('revenue',compact('from','to','revenue','error')); return;
+}
 if ($page==='invoice-delete') {
     $order=Orders::get($id,$user); if (!$order) abort_page(404);
     if ($method==='POST') {
@@ -82,6 +108,8 @@ if (in_array($page,['customer-delete','customer-restore','part-delete','part-res
         try {
             if (!$restore && ($_POST['confirm']??'')!=='1') throw new ValidationException('Centang konfirmasi penghapusan.');
             if ($kind==='customer' && !$restore) {
+                $verified=Accounts::verifyCurrent($user,$_POST);
+                if ((int)$verified['id']!==(int)$user['id'] || $verified['role']!=='admin') throw new ValidationException('Akun admin berubah. Silakan masuk kembali.');
                 RecordDeletion::purgeCustomer($id,$user);
                 flash('Akun konsumen beserta seluruh invoice dan data servis berhasil dihapus permanen.'); redirect('customers');
             }
@@ -150,6 +178,7 @@ if ($page==='service-status') {
 // Penggunaan sparepart dikirim ke service-edit, selalu berotorisasi admin.
 if ($page==='service-new' || $page==='service-edit') {
     $editing=$page==='service-edit';
+    $bookingRequested=!$editing && ($_GET['booking']??'')==='1';
     $order=$editing?Orders::get($id,$user):null;
     if ($editing && !$order) abort_page(404);
     $lockedCustomer=null;
@@ -168,6 +197,7 @@ if ($page==='service-new' || $page==='service-edit') {
             }
             if ($editing) { Orders::update($id,$_POST,$user); flash('Perubahan servis berhasil disimpan.'); redirect('order',['id'=>$id]); }
             $submission=$_POST;
+            if ($bookingRequested && Bookings::fromForm($submission)===null) throw new ValidationException('Isi tanggal dan jam booking.');
             if ($lockedCustomer) {
                 if (array_key_exists('customer_id',$submission) && Validate::integer($submission['customer_id'],1)!==(int)$lockedCustomer['id']) throw new ValidationException('Konsumen pesanan tidak sesuai dengan halaman yang dibuka.');
                 $submission['customer_id']=$lockedCustomer['id'];
@@ -186,6 +216,10 @@ if ($page==='service-new' || $page==='service-edit') {
         $data=$order??['received_date'=>Clock::today(),'customer_name'=>$profile['name']??'','contact_phone'=>$profile['phone']??'','address'=>$profile['address']??'','location'=>'Bengkel','status'=>'Diterima'];
         $data['submission_key']=token();
         if ($order) $data['accessories']=json_decode($order['accessories'],true);
+        if (!empty($order['scheduled_at'])) {
+            $data['booking_date']=substr($order['scheduled_at'],0,10);
+            $data['booking_time']=substr($order['scheduled_at'],11,5);
+        }
     }
     $customers=$user['role']==='admin' && !$editing && !$lockedCustomer?Database::all('SELECT c.id,c.name,c.address,u.phone FROM customers c JOIN users u ON u.id=c.user_id WHERE c.deleted_at IS NULL ORDER BY c.name'):[];
     if ($lockedCustomer) $data['customer_id']=$lockedCustomer['id'];
@@ -197,7 +231,7 @@ if ($page==='service-new' || $page==='service-edit') {
             break;
         }
     }
-    render('service-form',compact('data','editing','error','id','customers','lockedCustomer')); return;
+    render('service-form',compact('data','editing','error','id','customers','lockedCustomer','bookingRequested')); return;
 }
 if ($page==='customers') {
     if ($method!=='GET') abort_page(405);
@@ -229,7 +263,8 @@ if ($page==='parts') {
     $p=max(1,min(100000,(int)(is_scalar($_GET['p']??1)?($_GET['p']??1):1)));
     $low=($_GET['low']??'')==='1';
     $deleted=($_GET['deleted']??'')==='1';
-    $parts=Database::all('SELECT * FROM spare_parts WHERE (sku LIKE ? OR name LIKE ? OR part_type LIKE ?) AND deleted_at IS '.($deleted?'NOT NULL':'NULL').($low?' AND stock<=minimum_stock':'').' ORDER BY id DESC LIMIT 20 OFFSET '.(($p-1)*20),['%'.$q.'%','%'.$q.'%','%'.$q.'%']);
+    $like='%'.$q.'%';
+    $parts=Database::all('SELECT * FROM spare_parts WHERE (sku LIKE ? OR name LIKE ? OR part_type LIKE ? OR description LIKE ?) AND deleted_at IS '.($deleted?'NOT NULL':'NULL').($low?' AND stock<=minimum_stock':'').' ORDER BY id DESC LIMIT 20 OFFSET '.(($p-1)*20),[$like,$like,$like,$like]);
     render('parts',compact('parts','q','p','low','deleted')); return;
 }
 if (in_array($page,['part','part-new','part-edit'],true)) {

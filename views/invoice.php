@@ -4,6 +4,18 @@ $title='Invoice '.$order['invoice_number'];
 $accessories=json_decode($order['accessories'],true);
 $warrantyDate=Orders::isComplete($order)?($order['warranty_date']??null):null;
 $warrantyExpired=$warrantyDate && $warrantyDate<Clock::today();
+$isAdmin=($user['role']??null)==='admin';
+$shareLines=[
+    $b['name'], 'Invoice '.$order['invoice_number'],
+    'Tanggal masuk: '.human_date($order['received_date']),
+    'Konsumen: '.$order['customer_name'],
+    'Barang: '.$order['item_name'].' '.$order['brand'].' '.$order['model'],
+    'Status: '.$order['status'],
+    'Total biaya: '.money($order['total_cost']),
+];
+if (!empty($order['scheduled_at'])) $shareLines[]='Jadwal booking: '.booking_label($order['scheduled_at']);
+if ($warrantyDate) $shareLines[]='Garansi sampai '.human_date($warrantyDate).($warrantyExpired?' (kadaluwarsa)':'');
+$shareUrl=whatsapp_url($isAdmin?contact_number($order['contact_phone']):null,implode("\n",$shareLines));
 ?>
 <!doctype html>
 <html lang="id">
@@ -20,7 +32,8 @@ $warrantyExpired=$warrantyDate && $warrantyDate<Clock::today();
     <a class="button secondary" href="<?=e(url('order',['id'=>$order['id']]))?>"><?=mdi('arrow-left')?> Detail servis</a>
     <span>Nota service / Invoice · A4</span>
     <button type="button" class="button" data-print><?=mdi('printer-outline')?> Cetak invoice</button>
-    <?php if(($user['role']??null)==='admin'): ?><a class="button danger-outline" href="<?=e(url('invoice-delete',['id'=>$order['id']]))?>"><?=mdi('delete-outline')?> Hapus invoice</a><?php endif; ?>
+    <a class="button secondary" href="<?=e($shareUrl)?>" target="_blank" rel="noopener noreferrer">Bagikan via WhatsApp</a>
+    <?php if($isAdmin): ?><a class="button danger-outline" href="<?=e(url('invoice-delete',['id'=>$order['id']]))?>"><?=mdi('delete-outline')?> Hapus invoice</a><?php endif; ?>
     <details class="print-help" data-print-help><summary>Cetak lewat menu browser</summary><p>Di HP: menu ⋮ → Bagikan → Cetak. Di komputer: Ctrl+P atau ⌘+P.</p></details>
 </div>
 <main class="invoice-paper">
@@ -73,6 +86,7 @@ $warrantyExpired=$warrantyDate && $warrantyDate<Clock::today();
                     <div><dt>Kerusakan</dt><dd><?=nl2br(e($order['complaint']))?></dd></div>
                     <div><dt>Pengerjaan di</dt><dd><?=e($order['location'])?></dd></div>
                     <div><dt>Status servis</dt><dd><?=e($order['status'])?></dd></div>
+                    <?php if(!empty($order['scheduled_at'])): ?><div><dt>Jadwal booking</dt><dd><?=e(booking_label($order['scheduled_at']))?></dd></div><?php endif; ?>
                     <div><dt>Selesai service</dt><dd><?=e(human_date(Orders::isComplete($order)?$order['completed_date']:null))?></dd></div>
                     <div><dt>Garansi sampai</dt><dd><?=e(human_date($warrantyDate))?></dd></div>
                 </dl>

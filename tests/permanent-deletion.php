@@ -51,7 +51,7 @@ RecordDeletion::purgeInvoice($purgeCancelled,$purgeRevision($purgeCancelled),$ad
 $purgeLegacy=$purgeCustomer();$purgeLegacyOrder=$purgeOrder($purgeLegacy);Inventory::allocate($purgeLegacyOrder,$purgePart,2,0,$admin);RecordDeletion::change('customer',(int)$purgeLegacy['customer_id'],true,$admin);
 $purgeLegacyView=$purgeAdmin->request('customer','GET',[],['id'=>$purgeLegacy['customer_id']]);
 check(str_contains($purgeLegacyView['body'],'Hapus permanen')&&$purgeAdmin->request('customer-delete','GET',[],['id'=>$purgeLegacy['customer_id']])['code']===200,'33 konsumen arsip versi lama memiliki aksi hapus permanen');
-$purgeLegacyData=['csrf'=>$purgeAdmin->form('customer-delete',['id'=>$purgeLegacy['customer_id']]),'confirm'=>'1'];
+$purgeLegacyData=['csrf'=>$purgeAdmin->form('customer-delete',['id'=>$purgeLegacy['customer_id']]),'confirm'=>'1','current_password'=>$password];
 check($purgeAdmin->request('customer-delete','POST',$purgeLegacyData,['id'=>$purgeLegacy['customer_id']])['code']===303&&Database::one('SELECT id FROM users WHERE id=?',[$purgeLegacy['id']])===null&&stock($purgePart)===16,'33 hapus permanen konsumen arsip membersihkan akun dan mengembalikan stok');
 check(Database::one('SELECT id FROM record_events WHERE customer_id=?',[$purgeLegacy['customer_id']])===null&&Orders::get($purgeLegacyOrder,$admin)===null,'33 audit profil lama dan invoice konsumen arsip dibersihkan');
 
@@ -59,9 +59,12 @@ $purgeActive=$purgeOrder($purgeOwner);$purgeDone=$purgeOrder($purgeOwner,'Selesa
 $purgeBefore=(int)Orders::summary($admin)['total'];$purgeCount=(int)Database::one('SELECT COUNT(*) n FROM service_orders WHERE customer_id=?',[$purgeOwner['customer_id']])['n'];
 $purgeCustomerParams=['id'=>$purgeOwner['customer_id']];$purgeCustomerForm=$purgeAdmin->request('customer-delete','GET',[],$purgeCustomerParams);
 check(str_contains($purgeCustomerForm['body'],'seluruh '.$purgeCount.' invoice')&&str_contains($purgeCustomerForm['body'],'dihapus permanen'),'33 konfirmasi konsumen menyebut seluruh invoice dan permanen');
-$purgeCustomerData=['csrf'=>$purgeAdmin->form('customer-delete',$purgeCustomerParams),'confirm'=>'1'];
+$purgeCustomerData=['csrf'=>$purgeAdmin->form('customer-delete',$purgeCustomerParams),'confirm'=>'1','current_password'=>$password];
 check($purgeAdmin->request('customer-delete','POST',array_replace($purgeCustomerData,['csrf'=>'bad']),$purgeCustomerParams)['code']===419,'33 hapus akun dilindungi CSRF');
 check($purgeAdmin->request('customer-delete','POST',['csrf'=>$purgeCustomerData['csrf']],$purgeCustomerParams)['code']===422,'33 hapus akun memerlukan konfirmasi');
+check($purgeAdmin->request('customer-delete','POST',array_diff_key($purgeCustomerData,['current_password'=>true]),$purgeCustomerParams)['code']===422,'36 hapus akun menolak password kosong');
+check($purgeAdmin->request('customer-delete','POST',array_replace($purgeCustomerData,['current_password'=>'bukan-password-admin']),$purgeCustomerParams)['code']===422&&Orders::get($purgeDone,$admin)!==null,'36 password salah tidak menghapus akun atau invoice');
+Database::query('DELETE FROM login_limits');
 check($purgeAdmin->request('customer-delete','POST',$purgeCustomerData,$purgeCustomerParams)['code']===303,'33 hapus akun aktif berhasil melalui HTTP');
 check(Database::one('SELECT id FROM users WHERE id=?',[$purgeOwner['id']])===null&&Database::one('SELECT id FROM customers WHERE id=?',[$purgeOwner['customer_id']])===null,'33 akun hash password kontak dan profil benar-benar dihapus');
 check(Database::one('SELECT id FROM service_orders WHERE customer_id=?',[$purgeOwner['customer_id']])===null&&Database::one('SELECT id FROM service_order_parts WHERE service_order_id IN (?,?,?)',[$purgeNew,$purgeActive,$purgeDone])===null,'33 semua invoice servis dan alokasi milik akun dihapus');

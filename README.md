@@ -1,5 +1,7 @@
 # Faeyza Elektronik Service
 
+Pembaruan booking servis, kontak, berbagi invoice, dan pendapatan memakai migrasi v5. Petunjuk pemasangan hosting dan daftar berkas tersedia di [panduan pembaruan](docs/UPDATE-BOOKING-KONTAK-PENDAPATAN.md).
+
 Aplikasi manajemen penerimaan/perbaikan elektronik, PHP native 8.2+, MySQLi prepared statements, MySQL 8 atau MariaDB, HTML/CSS/JavaScript. Bahasa Indonesia, zona Asia/Jakarta, IDR. Tidak memerlukan Node.js, Composer, framework, WhatsApp API atau PDF library untuk produksi.
 
 Panduan klien untuk XAMPP dan shared hosting tersedia di [docs/PANDUAN-INSTALASI.md](docs/PANDUAN-INSTALASI.md). PDF dan ZIP bersih dibuat dengan `tools/render-installation-guide.py` (ReportLab untuk development) dan `tools/build-client-package.py`. Paket tidak menyertakan konfigurasi privat, database pelanggan, seed, sesi, log, atau riwayat Git. Helper CLI `bin/admin-sql.php` menghasilkan SQL admin dengan hash password untuk hosting tanpa terminal; prosedurnya ada dalam panduan.

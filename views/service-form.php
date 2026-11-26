@@ -1,5 +1,5 @@
 <?php
-$admin=$user['role']==='admin'; $title=$editing?'Edit servis':'Servis baru'; require ROOT.'/views/header.php';
+$admin=$user['role']==='admin'; $title=$editing?'Edit servis':(!empty($bookingRequested)?'Booking servis':'Servis baru'); require ROOT.'/views/header.php';
 $contactOpen=$admin || !empty($error) || empty($data['customer_name']) || empty($data['address']) || empty($data['contact_phone']);
 $adminNew=$admin&&!$editing;
 $contextLocked=$adminNew&&!empty($lockedCustomer);
@@ -8,6 +8,14 @@ $optionalOpen=$editing || !empty($error) || !empty($data['serial_number']) || !e
 <div class="page-heading"><h1><?=e($title)?></h1><a class="text-link" href="<?=e(url($editing?'order':($contextLocked?'customer':'dashboard'),$editing?['id'=>$id]:($contextLocked?['id'=>$lockedCustomer['id']]:[])))?>"><?=mdi('arrow-left')?> Kembali</a></div>
 <form method="post" class="service-form"><?=csrf()?><input type="hidden" name="submission_key" value="<?=e($data['submission_key']??'')?>"><?php if($editing): ?><input type="hidden" name="revision" value="<?=e($data['revision']??'')?>"><?php endif; ?>
 <?php if($contextLocked): ?><input type="hidden" name="customer_id" value="<?=e($lockedCustomer['id'])?>" data-customer-locked><?php endif; ?>
+<?php $showBooking=!empty($bookingRequested)||!empty($data['booking_date'])||!empty($data['booking_time']); ?>
+<details class="panel booking-details" <?=$showBooking?'open':''?>>
+    <summary><strong>Jadwal booking</strong><?=$bookingRequested?'':'<span>Opsional</span>'?><?=mdi('plus')?></summary>
+    <div class="form-grid">
+        <?php input_field('booking_date','Tanggal booking',$data,'date',$bookingRequested); input_field('booking_time','Jam booking (WIB)',$data,'time',$bookingRequested); ?>
+        <p class="form-note full">Jarak antarbooking minimal 3 jam.</p>
+    </div>
+</details>
 <section class="panel form-panel"><div class="section-heading"><h2>Perangkat</h2></div><div class="form-grid">
 <?php foreach(['item_name'=>['Nama barang',Orders::ITEMS],'brand'=>['Merk',Orders::BRANDS]] as $key=>[$label,$opts]): $value=$data[$key]??''; $custom=is_string($value)&&$value!==''&&!in_array($value,$opts,true); $customValue=$data[$key.'_custom']??($value!=='Lainnya'&&$custom?$value:''); ?>
 <label class="field"><span><?=e($label)?> <b>*</b></span><select name="<?=e($key)?>" required data-custom-select="<?=e($key)?>_custom"><option value="">Pilih…</option><?php foreach($opts as $opt): ?><option <?=$value===$opt?'selected':''?>><?=e($opt)?></option><?php endforeach; ?><option value="Lainnya" <?=$custom?'selected':''?>>Lainnya</option></select></label><label class="field custom-field" data-custom-field="<?=e($key)?>_custom" <?=$custom?'':'hidden'?>><span><?=e($label)?> lainnya <b>*</b></span><input name="<?=e($key)?>_custom" value="<?=e($customValue)?>" maxlength="120" <?=$custom?'required':''?>></label>

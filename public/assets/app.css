@@ -84,7 +84,7 @@ textarea{min-height:100px}.field input:focus,.field textarea:focus,.field select
 details>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;font-size:13px}
 details>summary::-webkit-details-marker{display:none}details>summary>.mdi-icon{margin-left:auto;width:18px;height:18px;color:var(--muted)}details[open]>summary>.mdi-icon{transform:rotate(45deg)}
 .optional-details>summary>span{font-size:11px;color:var(--muted);margin-left:auto}.optional-details>summary>.mdi-icon{margin-left:0}
-.optional-details[open]>.form-grid{padding-top:15px}.contact-details{padding:0 24px;overflow:visible}.contact-details summary{flex-wrap:wrap;min-height:66px}.contact-details summary strong{font-size:14px}.contact-details summary span{color:var(--muted);font-size:12px;overflow-wrap:anywhere}.contact-details[open]>.form-grid{padding:8px 0 24px}.contact-details summary>.mdi-icon{flex-shrink:0}
+.optional-details[open]>.form-grid{padding-top:15px}:is(.contact-details,.booking-details){padding:0 24px;overflow:visible}:is(.contact-details,.booking-details) summary{flex-wrap:wrap;min-height:66px}:is(.contact-details,.booking-details) summary strong{font-size:14px}:is(.contact-details,.booking-details) summary span{color:var(--muted);font-size:12px;overflow-wrap:anywhere}:is(.contact-details,.booking-details)[open]>.form-grid{padding:8px 0 24px}:is(.contact-details,.booking-details) summary>.mdi-icon{flex-shrink:0}
 .checkbox-grid{gap:10px}.checkbox-grid label{font-size:13px;padding:10px;border-radius:6px;background:#fafbfd;border:1px solid var(--line)}input[type=checkbox]{accent-color:var(--primary);width:17px;height:17px}
 .notice{font-size:13px;line-height:1.5}.success-receipt{background:#edf4ff;border-color:#cfddf1}.success-receipt>span{color:var(--primary)}.success-receipt p{color:var(--muted)}
 .detail-help{display:none}.cost-block small{font-size:12px}.detail-list dt,.detail-list dd{font-size:13px}
@@ -102,7 +102,7 @@ details>summary::-webkit-details-marker{display:none}details>summary>.mdi-icon{m
 .customer-orders>.filter-bar{padding:0 0 22px}.customer-orders .search-field{min-width:190px}
 .customer-body .empty{border:1px solid var(--line);border-radius:10px;background:#fff;padding:60px 20px}
 .customer-body .service-form{max-width:720px;margin:auto}.customer-body .form-actions{position:sticky;bottom:0;background:var(--bg);padding:14px 0;margin-top:0;z-index:5}.customer-body .form-actions>.button{width:100%;min-height:48px}
-.customer-body .contact-details summary span{flex:1}.customer-body .detail-grid{grid-template-columns:1fr}.customer-body .detail-grid aside{display:block}.customer-body .detail-panel .panel-heading{flex-wrap:wrap}
+.customer-body :is(.contact-details,.booking-details) summary span{flex:1}.customer-body .detail-grid{grid-template-columns:1fr}.customer-body .detail-grid aside{display:block}.customer-body .detail-panel .panel-heading{flex-wrap:wrap}
 .auth-layout{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;padding:32px 20px;background:#f5f6f8}
 .auth-card{width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:28px 32px}
 .auth-card>.brand{margin:0 auto 22px;justify-content:center}.auth-card .brand img{width:132px;height:88px}.auth-card h1{font-size:24px;letter-spacing:-.5px}.auth-card .form-stack{margin:24px 0 20px;gap:19px}.auth-switch{font-size:13px!important}
@@ -116,13 +116,13 @@ main#main{padding:24px 18px}.page-heading h1{font-size:25px}.page-heading>.butto
 .dashboard-side{gap:12px}.dashboard-shortcut{font-size:12px;padding:16px}.panel-heading{padding:19px 18px}
 input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
 .form-panel{padding:20px}.form-grid{grid-template-columns:1fr;gap:19px}.section-heading{margin-bottom:18px}.form-actions{flex-direction:column}
-.contact-details{padding:0 20px}.contact-details summary{padding:16px 0;gap:7px}.contact-details summary span{flex-basis:100%;order:3}.contact-details summary>.mdi-icon{order:2}
+:is(.contact-details,.booking-details){padding:0 20px}:is(.contact-details,.booking-details) summary{padding:16px 0;gap:7px}:is(.contact-details,.booking-details) summary span{flex-basis:100%;order:3}:is(.contact-details,.booking-details) summary>.mdi-icon{order:2}
 .checkbox-grid{grid-template-columns:1fr 1fr}.checkbox-grid label{padding:10px 8px;font-size:12px}.text-link{font-size:12px}
 .customer-header{height:74px;padding:0 20px}.customer-header .brand img{width:90px;height:60px}.customer-phone{font-size:11px}
 .customer-shell main#main{padding:25px 18px 100px}.customer-body .page-heading h1{font-size:25px}.customer-nav{position:fixed;bottom:0;left:0;right:0;z-index:30;gap:0;justify-content:space-around;border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
 .customer-nav a{flex:1;flex-direction:column;gap:3px;padding:10px 4px 9px;font-size:11px;min-width:0;border-bottom:0;border-top:2px solid transparent;min-height:64px}.customer-nav a.active{border-top-color:var(--primary);background:#f4f8ff}
 .service-cards{grid-template-columns:1fr;gap:14px}.service-card{padding:19px}.service-card-top .badge{font-size:9px}.customer-orders>.filter-bar{gap:10px}.customer-orders .filter-bar .search-field{min-width:100%}
-.customer-body .form-actions{bottom:64px}.customer-body .contact-details summary span{flex-basis:100%}.customer-body .form-actions>.button{min-height:48px}
+.customer-body .form-actions{bottom:64px}.customer-body :is(.contact-details,.booking-details) summary span{flex-basis:100%}.customer-body .form-actions>.button{min-height:48px}
 .customer-body .service-form>.form-panel>.form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .customer-body main#main:has(.service-form){max-width:784px}
 .auth-layout{padding:24px 18px;justify-content:flex-start}.auth-card{margin:auto 0;padding:25px 23px;max-width:420px}.auth-card .brand img{width:124px;height:82px}
@@ -130,3 +130,5 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
 /* Quick status form and native modal */
 .status-cell{display:flex;align-items:flex-start;flex-direction:column;gap:4px}.status-action{display:inline-flex;align-items:center;min-height:36px;font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}.status-form{display:grid;gap:20px}.status-dates{display:grid;gap:18px}.status-cancel-confirm{display:flex;align-items:flex-start;gap:10px;padding:14px;border-radius:8px;background:#fff3f2;color:#9e2424;font-size:13px}.status-cancel-confirm input{flex:none;margin-top:4px;accent-color:#b42323}.status-dates[hidden],.status-cancel-confirm[hidden]{display:none}.status-dialog{width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:24px;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 80px #15263a33;color:var(--ink);background:#fff;overflow-y:auto}.status-dialog::backdrop{background:#16284080}.status-dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px}.status-dialog-heading p{font-size:12px;margin-top:5px;overflow-wrap:anywhere}.status-dialog-heading button{padding:5px;border:0;background:none;color:var(--muted);flex:none}.status-dialog-actions{display:flex;justify-content:flex-end;gap:10px}.status-dialog .field{min-width:0}.status-dialog input[type=date]{width:100%;min-width:0}.status-dialog-actions .button{min-height:44px}body:has(.status-dialog[open]){overflow:hidden}
 .status-dialog:not([open]){display:none}
+.contact-actions{display:inline-flex;flex-wrap:wrap;gap:4px 10px}
+.contact-actions a{text-decoration:underline;text-underline-offset:3px}

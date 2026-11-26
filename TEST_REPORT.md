@@ -1,5 +1,28 @@
 # Laporan Pengujian — Faeyza Elektronik Service
 
+## Booking servis, kontak, dan pendapatan
+
+Booking memakai tanggal dan jam WIB, dengan jarak minimal tiga jam antarbooking. Pemeriksaan menyimpan satu pesanan saat dua pengajuan bentrok datang bersamaan. Skenario mencakup batas tepat tiga jam, lintas tengah malam, percobaan ulang, pembatalan, perubahan jadwal, dan penolakan mengaktifkan kembali jadwal yang slotnya sudah diambil. Admin melihat agenda harian. Pelanggan melihat jadwalnya di detail dan invoice.
+
+Pengujian HTTP juga mencakup akses per role, tautan telepon dan WhatsApp, berbagi ringkasan invoice sendiri, pencarian jenis/model barang, simpan dan pencarian keterangan sparepart, agregasi biaya DECIMAL dengan batas tanggal, serta password kosong/salah/benar untuk hapus konsumen. Pengujian WhatsApp memeriksa tautan dan isi draf. Nomor atau layanan eksternal tidak dipanggil untuk tes.
+
+Upgrade v4 ke v5 diperiksa pada database lokal terpisah. Dua migrasi menghasilkan satu versi v5, indeks jadwal tersedia, keterangan awal kosong, dan stok fixture tetap 10. `bin/doctor.php` lulus setelah upgrade. Panduan dan daftar berkas tersedia di `docs/UPDATE-BOOKING-KONTAK-PENDAPATAN.md`.
+
+Pada regresi browser pertama, penanda CSS untuk bagian kontak juga dipakai oleh panel booking sehingga tes lama menemukan dua panel. Penanda dipisahkan dengan mempertahankan gaya visual. Pemeriksaan browser lainnya mencakup tampilan 375/768/1440 px, draf WhatsApp, konfigurasi tautan publik dengan nilai sintetis, dan toolbar yang disembunyikan saat mencetak.
+
+| Pemeriksaan | Bukti di `tests/artifacts/` | Lulus |
+| --- | --- | ---: |
+| Integrasi PHP dan HTTP, termasuk booking simultan, kontak, pendapatan, dan verifikasi password | `booking-integration.txt`, `integration-results.json` | 551 |
+| Template garansi | `booking-integration.txt`, `warranty-template-results.json` | 42 |
+| Browser alur bisnis, fitur baru, status, dan filter | `booking-browser.txt`, `summary-stock-ui-summary.json` | 232 |
+| Browser penghapusan | `booking-delete-browser.txt`, `purge-browser-results.json` | 30 |
+| JavaScript filter dan cetak | `booking-filter-js.txt` | 14 |
+| Browser tata letak invoice dan media cetak | `booking-print-browser.txt`, `warranty-browser-results.json` | 33 |
+| Isi PDF A4 | `booking-print-pdf.txt`, `warranty-pdf-results.json` | 31 |
+| Upgrade skema v4 dan penerapan ulang v5 | `booking-migration-results.json` | 4 |
+
+Total **937 lulus, 0 gagal** pada pemeriksaan akhir. Sebanyak 67 file PHP lulus lint. Log PHP pengujian tidak memuat peringatan atau galat runtime. Screenshot booking dan pendapatan pada 375 px diperiksa secara visual. Pemasangan hosting mengikuti panduan pembaruan dan memerlukan migrasi v5 sebelum kode web diaktifkan.
+
 ## Sinkronisasi kontak invoice dan kartu Baru — 23 November 2026
 
 Edit nama atau alamat konsumen sebelumnya hanya memperbarui profil. Invoice membaca salinan kontak pada pesanan. Penyimpanan profil kini memperbarui kolom yang berubah pada semua invoice pemilik tersebut dalam transaksi yang sama. Opsi **Samakan nama dan alamat di semua invoice** menyelaraskan kedua kolom untuk data lama. Revisi pesanan mencegah form Edit servis yang masih terbuka menimpa hasil sinkronisasi. Pencarian admin mengenali nama profil saat ini dan nama yang tersimpan pada invoice.

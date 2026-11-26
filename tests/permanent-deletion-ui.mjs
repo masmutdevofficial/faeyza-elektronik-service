@@ -43,7 +43,7 @@ try {
   check('33 hapus invoice lama berhasil kembali ke daftar',new URL(page.url()).searchParams.get('page')==='invoices');
   await goto('invoice&id='+fix.legacy_order);check('33 invoice lama terhapus tidak dapat dicetak',(await page.locator('main').innerText()).includes('404'));
   await goto('customer&id='+fix.legacy_customer);check('33 akun arsip tetap ada setelah satu invoice dihapus',await page.getByRole('link',{name:'Hapus permanen',exact:true}).isVisible());
-  await page.getByRole('link',{name:'Hapus permanen',exact:true}).click();await page.locator('[name="confirm"]').check();await click('Hapus konsumen');
+  await page.getByRole('link',{name:'Hapus permanen',exact:true}).click();await page.locator('[name="confirm"]').check();await page.locator('[name="current_password"]').fill(fixture.password);await click('Hapus konsumen');
   await goto('customer&id='+fix.legacy_customer);check('33 akun arsip lama dapat dibersihkan permanen',(await page.locator('main').innerText()).includes('404'));
   await goto('invoices&q='+encodeURIComponent(fix.pending_invoice));await page.getByRole('link',{name:'Hapus invoice '+fix.pending_invoice,exact:true}).click();
   check('33 tombol daftar invoice membuka konfirmasi yang benar',(await page.locator('main').innerText()).includes(fix.pending_invoice));
@@ -52,7 +52,7 @@ try {
   await customer.goto(base+'index.php?page=invoice&id='+fix.pending);check('33 invoice baru terhapus hilang juga dari akun pelanggan',(await customer.locator('main').innerText()).includes('404'));
   await goto('invoice&id='+fix.done);check('33 invoice lain masih dapat dibuka',await page.getByRole('button',{name:'Cetak invoice',exact:true}).isVisible());
   await goto('customer-delete&id='+fix.customer);check('33 penghapusan akun menyebut satu invoice tersisa',(await page.locator('main').innerText()).includes('seluruh 1 invoice'));
-  await page.locator('[name="confirm"]').check();await click('Hapus konsumen');await goto('invoice&id='+fix.done);
+  await page.locator('[name="confirm"]').check();await page.locator('[name="current_password"]').fill(fixture.password);await click('Hapus konsumen');await goto('invoice&id='+fix.done);
   check('33 hapus akun menghapus invoice terakhir',(await page.locator('main').innerText()).includes('404'));
   await goto('part&id='+fix.part);check('33 invoice selesai terhapus tetap menyisakan stok 7 dan histori',await balance()===7&&await page.locator('tbody tr').count()>=4);
   await customer.goto(base+'index.php?page=account');check('33 akun dihapus kehilangan sesi lama',new URL(customer.url()).searchParams.get('page')==='login');

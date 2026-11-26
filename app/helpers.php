@@ -29,6 +29,13 @@ function money(mixed $value): string {
     return 'Rp'.number_format((float)$value, fmod((float)$value,1.0) == 0 ? 0 : 2, ',', '.');
 }
 function human_date(?string $value): string { return $value ? date('d/m/Y',strtotime($value)) : '-'; }
+function booking_label(string $value): string { return date('d/m/Y H:i',strtotime($value)).' WIB'; }
+function contact_number(string $phone): ?string {
+    try { return Validate::phone($phone); } catch(ValidationException) { return null; }
+}
+function whatsapp_url(?string $number,string $message=''): string {
+    return 'https://wa.me/'.($number??'').($message===''?'':'?text='.rawurlencode($message));
+}
 function badge(string $status): string {
     $class = match($status) { 'Selesai','Sudah Diambil'=>'green','Dalam Pengerjaan'=>'blue','Dibatalkan'=>'red','Menunggu Sparepart'=>'purple',default=>'amber' };
     return '<span class="badge '.$class.'">'.e($status).'</span>';
@@ -62,8 +69,8 @@ function request_value(array $data, string $name, mixed $default=''): mixed { re
 function input_field(string $name,string $label,array $data=[],string $type='text',bool $required=false,string $extra=''): void {
     echo '<label class="field"><span>'.e($label).($required?' <b>*</b>':'').'</span><input type="'.e($type).'" name="'.e($name).'" value="'.e($data[$name]??'').'" '.($required?'required ':'').$extra.'></label>';
 }
-function textarea_field(string $name,string $label,array $data=[],bool $required=false): void {
-    echo '<label class="field full"><span>'.e($label).($required?' <b>*</b>':'').'</span><textarea name="'.e($name).'" rows="3" maxlength="4000" '.($required?'required':'').'>'.e($data[$name]??'').'</textarea></label>';
+function textarea_field(string $name,string $label,array $data=[],bool $required=false,int $maxLength=4000): void {
+    echo '<label class="field full"><span>'.e($label).($required?' <b>*</b>':'').'</span><textarea name="'.e($name).'" rows="3" maxlength="'.$maxLength.'" '.($required?'required':'').'>'.e($data[$name]??'').'</textarea></label>';
 }
 function pagination(int $page,int $count,string $route,array $params=[]): void {
     if ($page===1 && $count<20) return;

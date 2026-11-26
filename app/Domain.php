@@ -93,7 +93,7 @@ final class Auth {
     public static function admin(array $actor): void { if (($actor['role']??'')!=='admin') throw new ValidationException('Akses admin diperlukan.'); }
 }
 final class Accounts {
-    private static function verifyCurrent(array $actor,array $d): array {
+    public static function verifyCurrent(array $actor,array $d): array {
         $user=Database::one('SELECT * FROM users WHERE id=?',[$actor['id']]);
         if (!$user) throw new ValidationException('Akun tidak ditemukan.');
         return Auth::login($user['phone'],Validate::password($d,'current_password',1),$_SERVER['REMOTE_ADDR']??'account-change');
@@ -131,6 +131,37 @@ final class Accounts {
             if (!$customer) throw new ValidationException('Konsumen tidak ditemukan.');
             Database::query('UPDATE users SET password_hash=? WHERE id=?',[password_hash($password,PASSWORD_DEFAULT),$customer['id']]);
         });
+    }
+}
+final class Bookings {
+    public static function fromForm(array $data): ?string {
+        $date=Validate::date($data['booking_date']??null);
+        $time=Validate::text($data,'booking_time',5,false);
+        if ($date===null && $time==='') return null;
+        if ($date===null || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D',$time)) {
+            throw new ValidationException('Isi tanggal dan jam booking.');
+        }
+        return $date.' '.$time.':00';
+    }
+
+    public static function transaction(callable $callback): mixed {
+        $database=Database::one('SELECT DATABASE() name')['name'];
+        $lock='faeyza:booking:'.substr(hash('sha256',$database),0,40);
+        if ((int)Database::one('SELECT GET_LOCK(?,5) acquired',[$lock])['acquired']!==1) {
+            throw new ValidationException('Jadwal sedang diperbarui. Silakan coba lagi.');
+        }
+        try { return Database::tx($callback); }
+        finally { Database::query('SELECT RELEASE_LOCK(?)',[$lock]); }
+    }
+
+    public static function requireAvailable(string $schedule,int $exclude=0,bool $requireFuture=true): void {
+        $now=Clock::today().' '.date('H:i:00');
+        if ($requireFuture && $schedule<$now) throw new ValidationException('Pilih tanggal dan jam booking yang belum lewat.');
+        $start=new DateTimeImmutable($schedule);
+        $after=$start->modify('-3 hours')->format('Y-m-d H:i:s');
+        $before=$start->modify('+3 hours')->format('Y-m-d H:i:s');
+        $conflict=Database::one("SELECT id FROM service_orders WHERE scheduled_at>? AND scheduled_at<? AND status<>'Dibatalkan' AND id<>? LIMIT 1",[$after,$before,$exclude]);
+        if ($conflict) throw new ValidationException('Jadwal bentrok. Pilih jam atau tanggal lain dengan selisih minimal 3 jam.');
     }
 }
 final class Orders {
@@ -210,30 +241,41 @@ final class Orders {
             $fields+=self::adminFields($d,$fields);
         } else { $customer=self::customer($actor); $fields+=['status'=>'Menunggu Konfirmasi','completed_date'=>null,'warranty_date'=>null,'total_cost'=>null,'technician_notes'=>'']; }
         if (!$customer) throw new ValidationException('Akun konsumen tidak ditemukan.');
-        return Database::tx(function() use($customer,$key,$fields) {
+        $schedule=Bookings::fromForm($d);
+        $save=function() use($customer,$key,$fields,$schedule) {
             // Lock pemilik juga menserialisasi retry token pengiriman untuk konsumen yang sama.
             $owner=Database::one('SELECT id,deleted_at FROM customers WHERE id=? FOR UPDATE',[$customer['id']]);
             if (!$owner || $owner['deleted_at']!==null) throw new ValidationException('Konsumen tidak aktif.');
             $existing=Database::one('SELECT id FROM service_orders WHERE customer_id=? AND submission_key=?',[$customer['id'],$key]);
             if ($existing) return (int)$existing['id'];
+            if ($schedule!==null && $fields['status']!=='Dibatalkan') Bookings::requireAvailable($schedule);
             $date=Clock::today();
             Database::query('INSERT IGNORE INTO invoice_sequences(business_date,last_number) VALUES (?,0)',[$date]);
             $seq=Database::one('SELECT last_number FROM invoice_sequences WHERE business_date=? FOR UPDATE',[$date]);
             $number=(int)$seq['last_number']+1;
             Database::query('UPDATE invoice_sequences SET last_number=? WHERE business_date=?',[$number,$date]);
             $invoice='INV-'.str_replace('-','',$date).'-'.str_pad((string)$number,3,'0',STR_PAD_LEFT);
-            $values=['customer_id'=>$customer['id'],'invoice_number'=>$invoice,'issued_on'=>$date,'submission_key'=>$key]+$fields;
+            $values=['customer_id'=>$customer['id'],'invoice_number'=>$invoice,'issued_on'=>$date,'submission_key'=>$key,'scheduled_at'=>$schedule]+$fields;
             Database::query('INSERT INTO service_orders('.implode(',',array_keys($values)).') VALUES ('.implode(',',array_fill(0,count($values),'?')).')',array_values($values));
             return Database::id();
-        });
+        };
+        return $schedule===null?Database::tx($save):Bookings::transaction($save);
     }
     public static function update(int $id,array $d,array $actor): void {
         Auth::admin($actor); $fields=self::fields($d); $fields+=self::adminFields($d,$fields);
         $revision=Validate::integer($d['revision']??'',1);
-        Database::tx(function() use($id,$fields,$revision,$actor) {
+        $scheduleSubmitted=array_key_exists('booking_date',$d)||array_key_exists('booking_time',$d);
+        $schedule=$scheduleSubmitted?Bookings::fromForm($d):null;
+        Bookings::transaction(function() use($id,$fields,$revision,$actor,$scheduleSubmitted,$schedule) {
             $order=Database::one('SELECT * FROM service_orders WHERE id=? FOR UPDATE',[$id]);
             if (!$order) throw new ValidationException('Servis tidak ditemukan.');
             if ((int)$order['revision']!==$revision) throw new ValidationException('Data servis telah berubah. Muat ulang halaman sebelum menyimpan.');
+            $newSchedule=$scheduleSubmitted?$schedule:$order['scheduled_at'];
+            $rescheduled=$newSchedule!==$order['scheduled_at'];
+            if ($newSchedule!==null && $fields['status']!=='Dibatalkan' && ($rescheduled || $order['status']==='Dibatalkan')) {
+                Bookings::requireAvailable($newSchedule,$id,$rescheduled);
+            }
+            $fields['scheduled_at']=$newSchedule;
             self::returnCancelledParts($order,$fields['status'],$actor);
             $sets=implode(',',array_map(fn($k)=>$k.'=?',array_keys($fields)));
             Database::query('UPDATE service_orders SET '.$sets.',revision=revision+1 WHERE id=?',[...array_values($fields),$id]);
@@ -248,11 +290,14 @@ final class Orders {
         Auth::admin($actor);
         if (array_diff(array_keys($d),['csrf','revision','new_status','completed_date','warranty_date','confirm_cancel','return_to'])) throw new ValidationException('Permintaan ubah status memuat kolom yang tidak diizinkan.');
         $revision=Validate::integer($d['revision']??'',1);
-        Database::tx(function() use($id,$d,$actor,$revision) {
+        Bookings::transaction(function() use($id,$d,$actor,$revision) {
             $order=Database::one('SELECT * FROM service_orders WHERE id=? FOR UPDATE',[$id]);
             if (!$order) throw new ValidationException('Servis tidak ditemukan.');
             if ((int)$order['revision']!==$revision) throw new ValidationException('Data servis telah berubah. Muat ulang sebelum mengubah status.');
             $fields=self::completionFields(['status'=>$d['new_status']??'','completed_date'=>$d['completed_date']??null,'warranty_date'=>$d['warranty_date']??null],$order['received_date']);
+            if ($order['scheduled_at']!==null && $order['status']==='Dibatalkan' && $fields['status']!=='Dibatalkan') {
+                Bookings::requireAvailable($order['scheduled_at'],$id,false);
+            }
             if ($fields['status']==='Dibatalkan' && $order['status']!=='Dibatalkan' && ($d['confirm_cancel']??'')!=='1') throw new ValidationException('Konfirmasi pembatalan servis dan pengembalian stok diperlukan.');
             self::returnCancelledParts($order,$fields['status'],$actor);
             Database::query('UPDATE service_orders SET status=?,completed_date=?,warranty_date=?,revision=revision+1 WHERE id=?',[...array_values($fields),$id]);
@@ -270,6 +315,13 @@ final class Orders {
         if ($actor['role']!=='admin') { $where.=' AND c.user_id=?'; $params[]=$actor['id']; }
         return Database::one('SELECT COUNT(*) total,'.implode(',',$counts).' FROM service_orders s JOIN customers c ON c.id=s.customer_id WHERE '.$where,$params);
     }
+    public static function revenue(array $actor,string $from,string $to): array {
+        Auth::admin($actor);
+        return Database::all("SELECT completed_date,COUNT(*) AS services,SUM(total_cost) AS amount,
+            SUM(COUNT(*)) OVER () AS total_services,SUM(SUM(total_cost)) OVER () AS total_amount
+            FROM service_orders WHERE status IN ('Selesai','Sudah Diambil') AND total_cost IS NOT NULL
+            AND completed_date BETWEEN ? AND ? GROUP BY completed_date ORDER BY completed_date DESC",[$from,$to]);
+    }
     public static function listing(array $actor,string $query='',?string $status=null,int $page=1,bool $includeArchived=false): array {
         $where=[]; $params=[];
         if ($actor['role']!=='admin') { $where[]='c.user_id=? AND c.deleted_at IS NULL'; $params[]=$actor['id']; }
@@ -277,9 +329,9 @@ final class Orders {
         if ($query!=='') {
             $search='%'.$query.'%'; $phone=$query;
             try { $phone=Validate::phone($query); } catch(ValidationException) {}
-            array_push($params,$search,$search,'%'.$phone.'%','%'.$phone.'%');
+            array_push($params,$search,$search,'%'.$phone.'%','%'.$phone.'%',$search,$search,$search);
             $currentName=$actor['role']==='admin'?' OR c.name LIKE ?':'';
-            $where[]='(s.invoice_number LIKE ? OR s.customer_name LIKE ? OR s.contact_phone LIKE ? OR u.phone LIKE ?'.$currentName.')';
+            $where[]='(s.invoice_number LIKE ? OR s.customer_name LIKE ? OR s.contact_phone LIKE ? OR u.phone LIKE ? OR s.item_name LIKE ? OR s.brand LIKE ? OR s.model LIKE ?'.$currentName.')';
             if ($currentName!=='') $params[]=$search;
         }
         if ($status) {
@@ -324,15 +376,16 @@ final class Inventory {
     public static function save(?int $id,array $d,array $actor): int {
         Auth::admin($actor);
         $fields=['sku'=>Validate::text($d,'sku',60),'name'=>Validate::text($d,'name',150),'part_type'=>array_key_exists('part_type',$d)?Validate::text($d,'part_type',180,false):null,'minimum_stock'=>Validate::integer($d['minimum_stock']??''),'unit'=>Validate::text($d,'unit',30),'purchase_price'=>Validate::decimal($d['purchase_price']??null),'sale_price'=>Validate::decimal($d['sale_price']??null)];
+        $description=array_key_exists('description',$d)?Validate::text($d,'description',2000,false):null;
         try {
             if ($id) {
                 $rev=Validate::integer($d['revision']??'',1);
-                $s=Database::query('UPDATE spare_parts SET sku=?,name=?,part_type=COALESCE(?,part_type),minimum_stock=?,unit=?,purchase_price=?,sale_price=?,revision=revision+1 WHERE id=? AND revision=? AND deleted_at IS NULL',[...array_values($fields),$id,$rev]);
+                $s=Database::query('UPDATE spare_parts SET sku=?,name=?,part_type=COALESCE(?,part_type),minimum_stock=?,unit=?,purchase_price=?,sale_price=?,description=COALESCE(?,description),revision=revision+1 WHERE id=? AND revision=? AND deleted_at IS NULL',[...array_values($fields),$description,$id,$rev]);
                 if (!$s->affected_rows) throw new ValidationException('Data sparepart berubah atau tidak ditemukan. Muat ulang halaman.');
                 return $id;
             }
             $fields['part_type']??='';
-            Database::query('INSERT INTO spare_parts(sku,name,part_type,minimum_stock,unit,purchase_price,sale_price) VALUES (?,?,?,?,?,?,?)',array_values($fields));
+            Database::query('INSERT INTO spare_parts(sku,name,part_type,minimum_stock,unit,purchase_price,sale_price,description) VALUES (?,?,?,?,?,?,?,?)',[...array_values($fields),$description??'']);
             return Database::id();
         } catch(mysqli_sql_exception $e) { if ($e->getCode()===1062) throw new ValidationException('SKU sudah digunakan. Gunakan kode unik.'); throw $e; }
     }

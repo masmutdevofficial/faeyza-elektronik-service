@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS service_orders (
  issued_on DATE NOT NULL,
  submission_key CHAR(64) NOT NULL,
  received_date DATE NOT NULL,
+ scheduled_at DATETIME NULL,
  customer_name VARCHAR(150) NOT NULL,
  contact_phone VARCHAR(16) NOT NULL,
  address TEXT NOT NULL,
@@ -57,6 +58,7 @@ CREATE TABLE IF NOT EXISTS service_orders (
  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  UNIQUE KEY uq_submission(customer_id,submission_key),
  INDEX idx_service_status(status), INDEX idx_service_phone(contact_phone), INDEX idx_service_date(received_date),
+ INDEX idx_service_schedule(scheduled_at),
  FOREIGN KEY (customer_id) REFERENCES customers(id),
  CONSTRAINT chk_total_cost CHECK (total_cost IS NULL OR total_cost >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -65,6 +67,7 @@ CREATE TABLE IF NOT EXISTS spare_parts (
  sku VARCHAR(60) NOT NULL UNIQUE,
  name VARCHAR(150) NOT NULL,
  part_type VARCHAR(180) NOT NULL DEFAULT '',
+ description VARCHAR(2000) NOT NULL DEFAULT '',
  stock INT NOT NULL DEFAULT 0,
  minimum_stock INT NOT NULL DEFAULT 3,
  purchase_price DECIMAL(14,2) NULL,

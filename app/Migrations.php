@@ -22,6 +22,11 @@ final class Migrations {
             $partType=Database::one('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',['spare_parts','part_type']);
             if (!$partType) Database::connection()->query(file_get_contents(ROOT.'/database/migrations/004_part_type.sql'));
             Database::query('INSERT IGNORE INTO schema_migrations(version) VALUES (?)',[4]);
+            foreach ([['service_orders','scheduled_at','005_service_booking.sql'],['spare_parts','description','005_part_description.sql']] as [$table,$column,$file]) {
+                $exists=Database::one('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',[$table,$column]);
+                if (!$exists) Database::connection()->query(file_get_contents(ROOT.'/database/migrations/'.$file));
+            }
+            Database::query('INSERT IGNORE INTO schema_migrations(version) VALUES (?)',[5]);
         } finally { Database::query('SELECT RELEASE_LOCK(?)',[$lock]); }
     }
 }

@@ -38,7 +38,7 @@ export async function runCompletionDeletion({tab,viewport,fixture,business,save,
   await goto('order&id='+business.orderId);check('22 pelanggan melihat status batal tanpa tanggal selesai/garansi',(await tab.playwright.locator('.badge').innerText())==='Dibatalkan'&&await tab.playwright.evaluate(()=>[...document.querySelectorAll('.summary-panel .detail-list dd')].every(dd=>dd.textContent.trim()==='-')));
   await goto('customer-delete&id='+business.customerId);check('23 halaman penghapusan tetap ditolak untuk pelanggan',(await tab.playwright.locator('main').innerText()).includes('403'));
   await click('Keluar');await goto('admin-login');await tab.playwright.locator('[name="phone"]').fill(fixture.admin_phone);await tab.playwright.locator('[name="password"]').fill(fixture.password);await click('Masuk');
-  await goto('customer-delete&id='+business.customerId);await tab.playwright.locator('[name="confirm"]').check();await click('Hapus konsumen');
+  await goto('customer-delete&id='+business.customerId);await tab.playwright.locator('[name="confirm"]').check();await tab.playwright.locator('[name="current_password"]').fill(fixture.password);await click('Hapus konsumen');
   check('33 hapus permanen menuju daftar konsumen aktif',!(await tab.url()).includes('deleted=1'));
   await goto('customer&id='+business.customerId);check('33 profil konsumen terhapus tidak dapat dipulihkan',(await tab.playwright.locator('main').innerText()).includes('404'));
   await goto('invoice&id='+business.orderId);check('33 invoice konsumen ikut terhapus',(await tab.playwright.locator('main').innerText()).includes('404'));

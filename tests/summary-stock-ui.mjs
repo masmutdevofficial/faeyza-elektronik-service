@@ -12,6 +12,7 @@ const fixture=JSON.parse(await fs.readFile(new URL('./local-fixtures.json',impor
 const fix=JSON.parse(await fs.readFile(new URL('./local-summary-stock-fixtures.json',import.meta.url),'utf8'));
 const filterFixture=JSON.parse(await fs.readFile(new URL('./local-filter-fixtures.json',import.meta.url),'utf8'));
 const contactFixture=JSON.parse(await fs.readFile(new URL('./local-customer-invoice-fixtures.json',import.meta.url),'utf8'));
+const bookingFixture=JSON.parse(await fs.readFile(new URL('./local-booking-fixtures.json',import.meta.url),'utf8'));
 const artifact=name=>new URL('./artifacts/'+name,import.meta.url);
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
 const context=await browser.newContext({viewport:{width:1440,height:900}});const page=await context.newPage();const errors=[];
@@ -54,7 +55,7 @@ try {
     check('31 tombol koreksi '+width+'px dapat digunakan',await page.getByRole('button',{name:'Simpan penyesuaian stok',exact:true}).isEnabled());
     if(width===375){await page.locator('#stock-adjustment').scrollIntoViewIfNeeded();await save('summary-stock-adjustment-mobile.jpg');}
   }
-  await goto('dashboard');const before=await cards();await goto('customer-delete&id='+fix.customer_id);await page.locator('[name="confirm"]').check();await click('Hapus konsumen');await goto('dashboard');const after=await cards();
+  await goto('dashboard');const before=await cards();await goto('customer-delete&id='+fix.customer_id);await page.locator('[name="confirm"]').check();await page.locator('[name="current_password"]').fill(fixture.password);await click('Hapus konsumen');await goto('dashboard');const after=await cards();
   check('30 hapus konsumen mengurangi total servis dan kelompok',before['Total servis']-after['Total servis']===8&&before.Baru-after.Baru===2&&before['Dalam proses']-after['Dalam proses']===4&&before.Selesai-after.Selesai===2);
   check('30 servis terbaru tidak memuat konsumen dihapus',!(await page.locator('main').innerText()).includes('Ringkasan Hapus QA')&&!(await page.locator('main').innerText()).includes('Koreksi stok QA'));
   await goto('orders&q=Ringkasan+Hapus+QA');check('30 daftar servis aktif tidak menampilkan riwayat konsumen dihapus',(await page.locator('main').innerText()).includes('Servis tidak ditemukan'));
@@ -75,6 +76,21 @@ try {
     check('35 tiga invoice menerima nama dan alamat hasil edit browser',contact.includes('Nama Browser QA')&&contact.includes('Alamat Browser QA'));
   }
   await goto('invoices&q=Nama+Browser+QA');check('35 pencarian invoice menemukan ketiganya dengan nama baru',await page.locator('tbody tr').count()===3);
+  for(const width of [375,768,1440]) {
+    await viewport.set({width,height:900});
+    for(const route of ['service-new&booking=1','bookings&day='+bookingFixture.day,'revenue&from='+bookingFixture.revenue_date+'&to='+bookingFixture.revenue_date,'contact','part-edit&id='+bookingFixture.part,'invoice&id='+bookingFixture.id]) {
+      const response=await goto(route);
+      check('36 '+route.split('&')[0]+' '+width+'px tanpa overflow',response.status()===200&&await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(width===375 && ['service-new&booking=1','revenue&from='+bookingFixture.revenue_date+'&to='+bookingFixture.revenue_date].includes(route))await save('booking-'+route.split('&')[0]+'-mobile.jpg');
+    }
+  }
+  const share=page.getByRole('link',{name:'Bagikan via WhatsApp',exact:true});
+  check('36 tautan WhatsApp invoice menyiapkan draf berisi rincian booking',await share.isVisible()&&new URL(await share.getAttribute('href')).searchParams.get('text').includes('Jadwal booking:'));
+  await page.emulateMedia({media:'print'});check('36 tindakan bagikan tidak ikut tercetak',await share.isHidden());await page.emulateMedia({media:'screen'});
+  await goto('contact');
+  for(const [label,href] of [['bengkel@example.test','mailto:bengkel@example.test'],['Buka Facebook','https://www.facebook.com/faeyza-qa'],['Buka Telegram','https://t.me/faeyza_qa']]) {
+    if(process.env.TEST_CONTACT_LINKS==='1')check('36 konfigurasi tautan '+label,await page.getByRole('link',{name:label,exact:true}).getAttribute('href')===href);
+  }
   check('30/31 tanpa runtime error JavaScript',errors.length===0);await write('summary-stock-browser-results.json',results);
   business=await runBrowserE2E({tab,viewport,fixture,save:name=>save('summary-stock-regression-'+name)});await write('summary-stock-business-results.json',business);console.log('PASS regression business '+business.results.length);
   dialog=await runQuickStatus({tab,viewport,fixture,business,save:name=>save('summary-stock-status-'+name)});await write('summary-stock-status-results.json',dialog);console.log('PASS regression dialog '+dialog.length);
