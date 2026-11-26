@@ -2,7 +2,7 @@
 declare(strict_types=1);
 $page=$_GET['page']??'dashboard';
 if (!is_string($page)) abort_page(404);
-$routes=['login','admin-login','register','logout','account','contact','bookings','revenue','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit'];
+$routes=['login','admin-login','register','logout','account','contact','bookings','booking-cancel','revenue','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','invoice-pdf','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit'];
 if (!in_array($page,$routes,true)) abort_page(404);
 $method=$_SERVER['REQUEST_METHOD'];
 if (!in_array($method,['GET','POST'],true)) { header('Allow: GET, POST'); abort_page(405); }
@@ -67,11 +67,37 @@ if ($page==='contact') {
 }
 if ($page==='bookings') {
     if ($method!=='GET') abort_page(405);
-    try { $day=Validate::date($_GET['day']??null)??Clock::today(); }
+    try { $day=Validate::date($_GET['day']??null); }
     catch(ValidationException) { abort_page(400); }
+    $p=max(1,min(100000,(int)(is_scalar($_GET['p']??1)?($_GET['p']??1):1)));
+    $from=($day??Clock::today()).' 00:00:00';
+    $range=$day===null?'scheduled_at>=?':'scheduled_at BETWEEN ? AND ?';
+    $bounds=$day===null?[$from]:[$from,$day.' 23:59:59'];
     $bookings=Database::all("SELECT * FROM service_orders
-        WHERE scheduled_at BETWEEN ? AND ? AND status<>'Dibatalkan' ORDER BY scheduled_at",[$day.' 00:00:00',$day.' 23:59:59']);
-    render('bookings',compact('day','bookings')); return;
+        WHERE $range AND status<>'Dibatalkan' ORDER BY scheduled_at,id LIMIT 20 OFFSET ".(($p-1)*20),$bounds);
+    render('bookings',compact('day','bookings','p')); return;
+}
+if ($page==='booking-cancel') {
+    $order=Orders::get($id,$user);
+    if (!$order || empty($order['scheduled_at'])) abort_page(404);
+    if ($method==='POST') {
+        try {
+            Orders::cancelBooking($id,$_POST,$user);
+            flash('Booking dibatalkan.');
+            redirect('order',['id'=>$id]);
+        } catch(ValidationException $e) {
+            $error=$e->getMessage();
+            http_response_code(422);
+            $order=Orders::get($id,$user);
+            if (!$order || empty($order['scheduled_at'])) abort_page(404);
+        }
+    }
+    $canCancel=Orders::canCancelBooking($order,$user);
+    if (!$canCancel && !$error) {
+        $error=$order['status']==='Dibatalkan'?'Booking sudah dibatalkan.':'Booking ini tidak dapat dibatalkan melalui halaman ini.';
+        http_response_code(422);
+    }
+    render('booking-cancel',compact('order','error','canCancel')); return;
 }
 if ($page==='revenue') {
     if ($method!=='GET') abort_page(405);
@@ -139,10 +165,22 @@ if (in_array($page,['orders','invoices'],true)) {
     $orders=Orders::listing($user,$q,$status?:null,$p,$page==='invoices');
     render('orders',compact('orders','page','q','status','p')); return;
 }
-if (in_array($page,['order','invoice','success'],true)) {
+if (in_array($page,['order','invoice','invoice-pdf','success'],true)) {
     if ($method!=='GET') abort_page(405);
     $order=Orders::get($id,$user); if (!$order) abort_page(404);
-    if ($page==='invoice') { render('invoice',compact('order')); return; }
+    if (in_array($page,['invoice','invoice-pdf'],true)) {
+        require ROOT.'/app/InvoicePdf.php';
+        $pdfAvailable=InvoicePdf::available();
+        if ($page==='invoice') { render('invoice',compact('order','pdfAvailable')); return; }
+        if (!$pdfAvailable) abort_page(503);
+        session_write_close();
+        $pdf=InvoicePdf::make($order);
+        $filename=InvoicePdf::filename($order);
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="'.$filename.'"');
+        echo $pdf;
+        return;
+    }
     $parts=[]; $available=[];
     if ($user['role']==='admin') {
         $parts=Database::all('SELECT sop.*,p.name,p.sku,p.unit,p.stock,p.deleted_at FROM service_order_parts sop JOIN spare_parts p ON p.id=sop.spare_part_id WHERE sop.service_order_id=? ORDER BY p.name',[$id]);

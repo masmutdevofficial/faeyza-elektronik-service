@@ -1,0 +1,49 @@
+@page { margin: 12mm; }
+body { margin: 0; color: #161a1e; font: 9pt "DejaVu Sans", sans-serif; line-height: 1.4; }
+p { margin: 0; }
+.nota-header { display: table; table-layout: fixed; width: 100%; margin-bottom: 12px; page-break-inside: avoid; }
+.nota-logo, .nota-business, .nota-document { display: table-cell; vertical-align: middle; }
+.nota-logo { width: 23%; }
+.nota-logo img { width: 88px; }
+.nota-logo strong { color: #175b93; font-size: 16pt; }
+.nota-business { width: 47%; text-align: center; }
+.nota-business h1 { margin: 0 0 5px; color: #08779c; font-size: 13pt; }
+.nota-business p, .nota-document p { font-size: 8pt; }
+.nota-subtitle, .nota-phone { font-weight: bold; }
+.nota-document { width: 30%; padding-left: 10px; }
+.nota-document h2 { margin: 6px 0 0; padding: 12px 4px; background: #a4c8f2; border: 1px solid #80aaca; text-align: center; font-size: 11pt; }
+.nota-meta { margin-bottom: 7px; font-size: 8pt; }
+.nota-meta span { display: inline-block; margin-right: 20px; }
+.nota-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5pt; }
+.nota-table th, .nota-table td { border: 1px solid #424a53; padding: 5px 7px; }
+.nota-table th { text-align: center; background: #a4c8f2; }
+.nota-table td { vertical-align: top; }
+.nota-table td, .nota-notes { overflow-wrap: break-word; }
+.nota-intake, .nota-work { margin-bottom: 14px; }
+.nota-intake th:first-child { width: 32%; }
+.nota-intake th:nth-child(2) { width: 37%; }
+.nota-intake th:last-child { width: 31%; }
+.nota-intake tbody td { height: 66px; }
+.nota-contact-phone { margin-top: 7px; }
+.nota-fields, .nota-fields dt, .nota-fields dd { margin: 0; }
+.nota-fields dt { display: inline; }
+.nota-fields dd { display: inline; }
+.nota-fields dd::before { content: ': '; }
+.nota-cost-total { margin-top: 14px; font-weight: bold; }
+.nota-cost-total span { display: inline-block; margin-right: 8px; }
+.nota-cost-total strong { display: inline-block; font-size: 11pt; }
+.nota-unset { margin-top: 3px; font-size: 8pt; color: #5a6570; }
+.nota-notes { border: 1px solid #424a53; padding: 7px; margin-bottom: 14px; font-size: 8.5pt; }
+.nota-notes p { margin: 0 0 5px; orphans: 2; widows: 2; }
+.nota-notes p:last-child { margin-bottom: 0; }
+.nota-warranty { color: #13568d; font-weight: bold; }
+.nota-warranty[data-warranty-status="expired"] { color: #ad243a; }
+.nota-bottom { width: 100%; page-break-inside: avoid; }
+.nota-terms { float: left; width: 51%; }
+.nota-terms h3 { margin: 0 0 5px; font-size: 9pt; }
+.nota-terms ul { margin: 0; padding-left: 15px; font-size: 8pt; }
+.nota-signatures { float: right; width: 46%; }
+.nota-signatures td { height: 66px; vertical-align: bottom; text-align: center; font-weight: bold; }
+.workshop-signature { display: block; width: auto; height: 47px; margin: 0 auto 3px; }
+.nota-signatures td > span { display: block; }
+.nota-footer { clear: both; padding-top: 10px; text-align: center; font-size: 7pt; color: #64717c; }

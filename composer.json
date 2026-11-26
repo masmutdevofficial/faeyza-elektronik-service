@@ -1,0 +1,11 @@
+{
+    "name": "masmutdevofficial/faeyza-elektronik-service",
+    "description": "Aplikasi manajemen servis Faeyza Elektronik Service",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "ext-gd": "*",
+        "dompdf/dompdf": "^3.1"
+    }
+}

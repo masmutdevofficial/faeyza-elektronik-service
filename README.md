@@ -2,7 +2,7 @@
 
 Pembaruan booking servis, kontak, berbagi invoice, dan pendapatan memakai migrasi v5. Petunjuk pemasangan hosting dan daftar berkas tersedia di [panduan pembaruan](docs/UPDATE-BOOKING-KONTAK-PENDAPATAN.md).
 
-Aplikasi manajemen penerimaan/perbaikan elektronik, PHP native 8.2+, MySQLi prepared statements, MySQL 8 atau MariaDB, HTML/CSS/JavaScript. Bahasa Indonesia, zona Asia/Jakarta, IDR. Tidak memerlukan Node.js, Composer, framework, WhatsApp API atau PDF library untuk produksi.
+Aplikasi manajemen penerimaan dan perbaikan elektronik dengan PHP native 8.2+, MySQLi, MySQL 8 atau MariaDB, dan HTML/CSS/JavaScript. Antarmuka Bahasa Indonesia memakai zona Asia/Jakarta dan mata uang IDR. Unduhan PDF memakai Dompdf, dipasang melalui Composer saat menyiapkan aplikasi.
 
 Panduan klien untuk XAMPP dan shared hosting tersedia di [docs/PANDUAN-INSTALASI.md](docs/PANDUAN-INSTALASI.md). PDF dan ZIP bersih dibuat dengan `tools/render-installation-guide.py` (ReportLab untuk development) dan `tools/build-client-package.py`. Paket tidak menyertakan konfigurasi privat, database pelanggan, seed, sesi, log, atau riwayat Git. Helper CLI `bin/admin-sql.php` menghasilkan SQL admin dengan hash password untuk hosting tanpa terminal; prosedurnya ada dalam panduan.
 
@@ -145,6 +145,12 @@ Node/Playwright hanya untuk development. Jalankan sesudah integration tests agar
 4. Impor schema.sql ke DB terpilih menggunakan akun migrasi, lalu gunakan user runtime SELECT/INSERT/UPDATE dan DELETE terbatas sesuai database/runtime-delete-permissions.sql. Bila CLI tidak tersedia, impor melalui panel/phpMyAdmin; jalankan create-admin.php dengan PHP CLI privat dari terminal hosting atau hubungi pengelola hosting. Jangan membuat endpoint setup/admin publik.
 5. Set izin hanya storage/logs dan storage/sessions writable. Pastikan .env/source tidak dapat diunduh. Matikan display_errors pada konfigurasi server juga. Log aplikasi menggunakan kode insiden tanpa kredensial/input SQL.
 6. Buat admin asli, uji login/role/penerimaan/cetak menggunakan data uji baru, backup DB dan source sebelum perubahan. Jadwalkan backup dengan fasilitas hosting. Aplikasi tidak melakukan deployment publik otomatis.
+
+### Unduh dan bagikan invoice PDF
+
+Aktifkan ekstensi PHP `dom` dan `gd` bersama `mbstring`, lalu jalankan `composer install --no-dev --prefer-dist` dari akar proyek. Jika hosting tidak menyediakan Composer, jalankan perintah tersebut di komputer lokal dan unggah folder `vendor/` ke akar proyek bersama `app/` dan `views/`. Simpan `vendor/` di luar document root. Untuk XAMPP, aktifkan `extension=gd` di `php.ini`, lalu mulai ulang Apache. Dockerfile Coolify memasang ekstensi dan dependensi saat build.
+
+Buka invoice dan pilih **Bagikan PDF** untuk membuka menu berbagi file pada perangkat yang mendukungnya. Pada browser lain, pilih **Unduh PDF** lalu lampirkan file di WhatsApp. **Ringkasan WhatsApp** membuka draf pesan teks. Fitur cetak browser tetap tersedia, termasuk pada instalasi yang belum memasang dependensi PDF. Tes integrasi mencakup unduhan PDF dan memerlukan ekstensi serta dependensi tersebut.
 
 ## Struktur
 

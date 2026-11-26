@@ -12,6 +12,15 @@ $bookingPayload=fixture(['csrf'=>$bookingClient->form('service-new',$bookingRout
 $booked=$bookingClient->request('service-new','POST',$bookingPayload,$bookingRoute);
 preg_match('/Location:.*[&?]id=(\d+)/i',$booked['headers'],$bookingMatch);$bookingId=(int)($bookingMatch[1]??0);
 check($booked['code']===303&&$bookingId&&Orders::get($bookingId,$a)['scheduled_at']===$bookingDate.' 09:00:00','36 pelanggan membuat booking dan invoice melalui HTTP');
+$bookingNumber=Orders::get($bookingId,$a)['invoice_number'];
+$receipt=$bookingClient->request('success','GET',[],['id'=>$bookingId]);
+check($receipt['code']===200&&str_contains($receipt['body'],'Booking tersimpan')&&str_contains($receipt['body'],$bookingNumber)&&str_contains($receipt['body'],'09:00 WIB'),'38 halaman sukses mengonfirmasi jadwal booking dan invoice');
+$upcomingAgenda=$bookingAdmin->request('bookings');
+check($upcomingAgenda['code']===200&&str_contains($upcomingAgenda['body'],'Booking mendatang')&&str_contains($upcomingAgenda['body'],$bookingNumber)&&str_contains($upcomingAgenda['body'],human_date($bookingDate).' 09:00 WIB'),'38 agenda awal menampilkan booking mendatang lengkap dengan tanggal dan jam');
+$todayAgenda=$bookingAdmin->request('bookings','GET',[],['day'=>Clock::today()]);
+check($todayAgenda['code']===200&&!str_contains($todayAgenda['body'],$bookingNumber),'38 filter tanggal tetap membatasi agenda ke hari yang dipilih');
+$adminBookingDetail=$bookingAdmin->request('order','GET',[],['id'=>$bookingId]);
+check($adminBookingDetail['code']===200&&str_contains($adminBookingDetail['body'],'page=bookings&amp;day='.$bookingDate),'38 detail admin menautkan booking ke tanggal agenda yang tepat');
 check($bookingClient->request('service-new','POST',$bookingPayload,$bookingRoute)['code']===303&&Orders::create($bookingPayload,$a)===$bookingId,'36 retry booking yang sama memakai pesanan semula');
 foreach(['06:01','09:00','11:59'] as $time){
     $try=$bookingClient->request('service-new','POST',array_replace($bookingPayload,['submission_key'=>token(),'booking_time'=>$time]),$bookingRoute);
@@ -22,7 +31,18 @@ check(Orders::get($bookingSecond,$b)['scheduled_at']===$bookingDate.' 12:00:00',
 foreach([['','09:00'],[$bookingDate,''],[$bookingDate,'25:00'],['2020-01-01','09:00']] as [$day,$time])rejects(fn()=>Orders::create(fixture(['booking_date'=>$day,'booking_time'=>$time]),$b),'36 booking tidak lengkap atau tanggal lampau ditolak');
 $bookingLate=Orders::create(fixture(['booking_date'=>$bookingDate,'booking_time'=>'23:00']),$b);
 rejects(fn()=>Orders::create(fixture(['booking_date'=>$nextBookingDay,'booking_time'=>'01:59']),$b),'36 jarak tiga jam juga diperiksa lintas tengah malam');
-Orders::changeStatus($bookingId,['revision'=>Orders::get($bookingId,$admin)['revision'],'new_status'=>'Dibatalkan','confirm_cancel'=>'1'],$admin);
+$bookingCancelParams=['id'=>$bookingId];
+$bookingCancelCsrf=$bookingClient->form('booking-cancel',$bookingCancelParams);
+$bookingCancelRevision=Orders::get($bookingId,$a)['revision'];
+$bookingCancelPayload=['csrf'=>$bookingCancelCsrf,'revision'=>$bookingCancelRevision,'confirm'=>'1'];
+check(str_contains($receipt['body'],'Batalkan booking')&&str_contains($upcomingAgenda['body'],'booking-cancel&amp;id='.$bookingId),'39 tombol batal tersedia di detail pelanggan dan agenda admin');
+check($bookingClient->request('booking-cancel','POST',$bookingCancelPayload,['id'=>$bookingSecond])['code']===404&&Orders::get($bookingSecond,$b)['status']==='Menunggu Konfirmasi','39 pelanggan tidak bisa membatalkan booking akun lain');
+check($bookingClient->request('booking-cancel','POST',array_diff_key($bookingCancelPayload,['csrf'=>true]),$bookingCancelParams)['code']===419,'39 pembatalan tanpa CSRF ditolak');
+check($bookingClient->request('booking-cancel','POST',array_diff_key($bookingCancelPayload,['confirm'=>true]),$bookingCancelParams)['code']===422&&Orders::get($bookingId,$a)['status']==='Menunggu Konfirmasi','39 pembatalan perlu konfirmasi sebelum status berubah');
+check($bookingClient->request('booking-cancel','POST',$bookingCancelPayload,$bookingCancelParams)['code']===303&&Orders::get($bookingId,$a)['status']==='Dibatalkan','39 pelanggan dapat membatalkan booking miliknya');
+check($bookingClient->request('booking-cancel','POST',$bookingCancelPayload,$bookingCancelParams)['code']===303&&(int)Orders::get($bookingId,$a)['revision']===(int)$bookingCancelRevision+1,'39 pengiriman ulang pembatalan tidak mengubah revisi lagi');
+check(str_contains($bookingClient->request('invoice','GET',[],$bookingCancelParams)['body'],'Dibatalkan'),'39 invoice tetap dapat dibuka setelah booking dibatalkan');
+check(!str_contains($bookingAdmin->request('bookings')['body'],$bookingNumber),'38 booking yang dibatalkan keluar dari agenda mendatang');
 $bookingReplacement=Orders::create(fixture(['booking_date'=>$bookingDate,'booking_time'=>'09:00']),$b);
 check($bookingReplacement>0,'36 slot booking tersedia lagi setelah dibatalkan');
 rejects(fn()=>Orders::changeStatus($bookingId,['revision'=>Orders::get($bookingId,$admin)['revision'],'new_status'=>'Diterima'],$admin),'36 membuka kembali booking tidak boleh menimpa slot baru');
@@ -35,11 +55,39 @@ $agenda=$bookingAdmin->request('bookings','GET',[],['day'=>$bookingDate]);
 check($agenda['code']===200&&str_contains($agenda['body'],'15:00')&&str_contains($agenda['body'],'12:00'),'36 admin melihat agenda booking pada tanggal pilihan');
 check($bookingClient->request('bookings')['code']===403&&$bookingClient->request('revenue')['code']===403,'36 agenda admin dan pendapatan tidak dapat dibuka pelanggan');
 
+$cancelStockDay=(new DateTimeImmutable($bookingDate))->modify('+6 days')->format('Y-m-d');
+$cancelStockId=Orders::create(fixture(['booking_date'=>$cancelStockDay,'booking_time'=>'10:00','model'=>'Booking Admin Batal QA']),$a);
+$cancelStockParams=['id'=>$cancelStockId];
+Orders::changeStatus($cancelStockId,['revision'=>Orders::get($cancelStockId,$admin)['revision'],'new_status'=>'Diterima'],$admin);
+$cancelStockPart=Inventory::save(null,partData('BOOKING-CANCEL-QA'),$admin);
+Inventory::receive($cancelStockPart,5,'Alokasi booking QA',token(),$admin);
+$cancelStockPayload=['csrf'=>$bookingClient->form('booking-cancel',$cancelStockParams),'revision'=>Orders::get($cancelStockId,$a)['revision'],'confirm'=>'1'];
+Inventory::allocate($cancelStockId,$cancelStockPart,2,0,$admin);
+check($bookingClient->request('booking-cancel','POST',$cancelStockPayload,$cancelStockParams)['code']===422&&stock($cancelStockPart)===3,'39 pelanggan diarahkan ke bengkel setelah sparepart dialokasikan');
+$cancelAdminPayload=['csrf'=>$bookingAdmin->form('booking-cancel',$cancelStockParams),'revision'=>Orders::get($cancelStockId,$admin)['revision'],'confirm'=>'1'];
+check($bookingAdmin->request('booking-cancel','POST',$cancelAdminPayload,$cancelStockParams)['code']===303&&stock($cancelStockPart)===5&&Orders::get($cancelStockId,$admin)['status']==='Dibatalkan','39 admin membatalkan booking dan mengembalikan alokasi stok');
+$bookingRestockCount=Database::one('SELECT COUNT(*) n FROM stock_movements WHERE service_order_id=? AND delta=2',[$cancelStockId])['n'];
+check($bookingAdmin->request('booking-cancel','POST',$cancelAdminPayload,$cancelStockParams)['code']===303&&stock($cancelStockPart)===5&&(int)$bookingRestockCount===1&&(int)Database::one('SELECT COUNT(*) n FROM stock_movements WHERE service_order_id=? AND delta=2',[$cancelStockId])['n']===1,'39 pengembalian stok tercatat tepat sekali');
+$blockedBooking=Orders::create(fixture(['booking_date'=>$cancelStockDay,'booking_time'=>'10:00']),$a);
+Orders::changeStatus($blockedBooking,['revision'=>Orders::get($blockedBooking,$admin)['revision'],'new_status'=>'Dalam Pengerjaan'],$admin);
+$blockedBookingPayload=['csrf'=>$bookingCancelCsrf,'revision'=>Orders::get($blockedBooking,$a)['revision'],'confirm'=>'1'];
+check($bookingClient->request('booking-cancel','POST',$blockedBookingPayload,['id'=>$blockedBooking])['code']===422,'39 pelanggan tidak dapat membatalkan booking yang dikerjakan');
+Orders::changeStatus($blockedBooking,['revision'=>Orders::get($blockedBooking,$admin)['revision'],'new_status'=>'Selesai','completed_date'=>Clock::today()],$admin);
+$closedBookingPayload=['csrf'=>$cancelAdminPayload['csrf'],'revision'=>Orders::get($blockedBooking,$admin)['revision'],'confirm'=>'1'];
+check($bookingAdmin->request('booking-cancel','POST',$closedBookingPayload,['id'=>$blockedBooking])['code']===422&&Orders::get($blockedBooking,$admin)['status']==='Selesai','39 aksi booking menjaga servis yang sudah selesai');
+
 $bookingInvoice=Orders::get($bookingId,$admin)['invoice_number'];
 $invoiceHtml=$bookingAdmin->request('invoice','GET',[],['id'=>$bookingId])['body'];
 $customerInvoiceHtml=$bookingClient->request('invoice','GET',[],['id'=>$bookingId])['body'];
 check(str_contains($invoiceHtml,'https://wa.me/6281811122233?text=')&&str_contains($invoiceHtml,'Invoice%20'.rawurlencode($bookingInvoice))&&str_contains($invoiceHtml,'Jadwal booking'),'36 invoice admin membuka draf WhatsApp ke nomor kontak yang tepat');
 check(str_contains($customerInvoiceHtml,'https://wa.me/?text=')&&$bookingClient->request('invoice','GET',[],['id'=>$bookingSecond])['code']===404,'36 pelanggan bisa berbagi invoice sendiri dan invoice lain tetap tertutup');
+check(str_contains($customerInvoiceHtml,'data-invoice-download')&&str_contains($invoiceHtml,'data-invoice-share'),'37 invoice menampilkan aksi unduh dan bagikan PDF');
+$bookingPdf=$bookingClient->request('invoice-pdf','GET',[],['id'=>$bookingId]);
+check($bookingPdf['code']===200&&str_starts_with($bookingPdf['body'],'%PDF-')&&str_contains($bookingPdf['headers'],'Content-Type: application/pdf')&&str_contains($bookingPdf['headers'],'filename="'.$bookingInvoice.'.pdf"')&&str_contains($bookingPdf['headers'],'Cache-Control: no-store'),'37 PDF milik pelanggan dikirim sebagai lampiran privat dengan nama invoice');
+check($bookingClient->request('invoice-pdf','GET',[],['id'=>$bookingSecond])['code']===404&&(new HttpClient())->request('invoice-pdf','GET',[],['id'=>$bookingId])['code']===303,'37 PDF invoice lain dan PDF tanpa login tidak dapat diakses');
+$bookingAdminPdf=$bookingAdmin->request('invoice-pdf','GET',[],['id'=>$bookingSecond]);
+check($bookingAdminPdf['code']===200&&str_starts_with($bookingAdminPdf['body'],'%PDF-'),'37 admin dapat mengunduh PDF pelanggan lain');
+file_put_contents(__DIR__.'/artifacts/invoice-booking-download.pdf',$bookingPdf['body']);
 $contactHtml=$bookingClient->request('contact');
 check($contactHtml['code']===200&&str_contains($contactHtml['body'],'tel:+628170002466')&&str_contains($contactHtml['body'],'https://wa.me/628170002466'),'36 halaman kontak punya tautan telepon dan WhatsApp bengkel');
 check($bookingClient->request('orders','GET',[],['q'=>'Booking Model QA'])['code']===200&&count(Orders::listing($a,'Booking Model QA'))===1&&Orders::listing($b,'Booking Model QA')===[],'36 pencarian tipe/model perangkat tetap dibatasi pada pemilik');
@@ -47,9 +95,11 @@ check(str_contains($bookingAdmin->request('order','GET',[],['id'=>$bookingId])['
 
 $descriptionPart=Inventory::save(null,partData('DESCRIPTION-QA')+['description'=>'Komponen <uji-cetak>'],$admin);
 check(str_contains($bookingAdmin->request('part','GET',[],['id'=>$descriptionPart])['body'],'Komponen &lt;uji-cetak&gt;'),'36 keterangan sparepart tersimpan dan di-escape');
+$descriptionList=$bookingAdmin->request('parts','GET',[],['q'=>'DESCRIPTION-QA'])['body'];
+check(str_contains($descriptionList,'KETERANGAN</th><th>MINIMUM')&&str_contains($descriptionList,'Komponen &lt;uji-cetak&gt;</td><td>3</td>'),'37 keterangan sparepart muncul dengan aman tepat sebelum kolom Minimum');
 $descriptionRevision=Database::one('SELECT revision FROM spare_parts WHERE id=?',[$descriptionPart])['revision'];
 Inventory::save($descriptionPart,partData('DESCRIPTION-QA')+['revision'=>$descriptionRevision,'description'=>'Keterangan revisi QA'],$admin);
-check(str_contains($bookingAdmin->request('parts','GET',[],['q'=>'Keterangan revisi QA'])['body'],'Kapasitor DESCRIPTION-QA'),'36 keterangan sparepart yang diedit dapat dicari');
+check(str_contains($bookingAdmin->request('parts','GET',[],['q'=>'Keterangan revisi QA'])['body'],'Keterangan revisi QA</td><td>3</td>'),'36 keterangan sparepart yang diedit dapat dicari dan tampil di tabel');
 
 $revenueDate='2035-02-10';$revenueOwner=(int)Orders::customer($b)['id'];
 foreach([['Selesai','150000.25'],['Sudah Diambil','25000.50'],['Selesai','0'],['Selesai',null],['Dalam Pengerjaan','80000'],['Dibatalkan','90000']] as [$status,$cost]){
@@ -61,4 +111,4 @@ check(Orders::revenue($admin,'2035-02-11','2035-02-11')===[],'36 pendapatan memb
 $revenueHtml=$bookingAdmin->request('revenue','GET',[],['from'=>$revenueDate,'to'=>$revenueDate]);
 check($revenueHtml['code']===200&&str_contains($revenueHtml['body'],'Rp175.000,75'),'36 halaman pendapatan menampilkan total Rupiah');
 check($bookingAdmin->request('revenue','GET',[],['from'=>'2035-02-11','to'=>$revenueDate])['code']===422,'36 periode pendapatan terbalik ditolak');
-file_put_contents(__DIR__.'/local-booking-fixtures.json',json_encode(['id'=>$bookingId,'day'=>$bookingDate,'part'=>$descriptionPart,'revenue_date'=>$revenueDate],JSON_THROW_ON_ERROR));
+file_put_contents(__DIR__.'/local-booking-fixtures.json',json_encode(['id'=>$bookingId,'day'=>$bookingDate,'part'=>$descriptionPart,'revenue_date'=>$revenueDate,'replacement_id'=>$bookingReplacement],JSON_THROW_ON_ERROR));

@@ -4,7 +4,7 @@ Paket ini berisi aplikasi dan skema database kosong. Tidak ada password bawaan, 
 
 ## 1 Uji coba dengan XAMPP
 
-Siapkan XAMPP dengan PHP 8.2 atau lebih baru, Apache 2.4, serta MySQL 8 atau MariaDB yang kompatibel. PHP memerlukan mysqli dengan mysqlnd, mbstring, dan session. Tidak perlu Node.js atau Composer.
+Siapkan XAMPP dengan PHP 8.2 atau lebih baru, Apache 2.4, serta MySQL 8 atau MariaDB yang kompatibel. PHP memerlukan mysqli dengan mysqlnd, mbstring, dan session. Untuk unduhan PDF, aktifkan GD dan pasang dependensi dengan `composer install --no-dev --prefer-dist` dari folder proyek. Jika menggunakan ZIP yang sudah memuat `vendor/`, cukup aktifkan GD.
 
 1. Ekstrak ZIP. Salin folder aplikasi, lalu ubah namanya menjadi `bengkel` di `C:\xampp\htdocs\bengkel`. Pastikan file `public\index.php` ada di dalamnya, bukan terbungkus folder tambahan.
 2. Jalankan Apache dan MySQL dari XAMPP Control Panel. Buka `http://localhost/phpmyadmin`.
@@ -185,4 +185,4 @@ Ubah nama toko, alamat, telepon, website, warna, nama penanda tangan dan syarat 
 - **Nomor HP ditolak:** gunakan nomor seluler Indonesia yang valid. Format 08, 628, dan +628 dianggap akun yang sama.
 - **Dialog cetak tidak muncul:** buka invoice, lalu gunakan bantuan Cetak lewat menu browser. Di Chrome Android biasanya menu tiga titik, Bagikan, Cetak. Di komputer gunakan Ctrl+P. Pilihan menu dapat berbeda antar perangkat. Keluaran PDF telah diuji, tetapi dialog cetak pada HP klien belum diuji langsung.
 
-XAMPP/Apache dan panel hosting klien perlu diperiksa pada perangkat tujuan. Paket rilis diuji pada PHP dan MariaDB lokal terpisah; hasil dan batas pemeriksaannya ada di `docs/HASIL-VERIFIKASI.md`. Tidak diperlukan instalasi library PDF atau Node.js di hosting.
+XAMPP/Apache dan panel hosting klien perlu diperiksa pada perangkat tujuan. Paket rilis diuji pada PHP dan MariaDB lokal terpisah dengan hasil di `docs/HASIL-VERIFIKASI.md`. Untuk unduhan PDF pada hosting, aktifkan GD dan unggah folder `vendor/` hasil Composer atau jalankan Composer melalui terminal hosting. Simpan folder tersebut di akar proyek, di luar document root.

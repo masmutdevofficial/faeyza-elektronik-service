@@ -5,17 +5,22 @@ $accessories=json_decode($order['accessories'],true);
 $warrantyDate=Orders::isComplete($order)?($order['warranty_date']??null):null;
 $warrantyExpired=$warrantyDate && $warrantyDate<Clock::today();
 $isAdmin=($user['role']??null)==='admin';
-$shareLines=[
-    $b['name'], 'Invoice '.$order['invoice_number'],
-    'Tanggal masuk: '.human_date($order['received_date']),
-    'Konsumen: '.$order['customer_name'],
-    'Barang: '.$order['item_name'].' '.$order['brand'].' '.$order['model'],
-    'Status: '.$order['status'],
-    'Total biaya: '.money($order['total_cost']),
-];
-if (!empty($order['scheduled_at'])) $shareLines[]='Jadwal booking: '.booking_label($order['scheduled_at']);
-if ($warrantyDate) $shareLines[]='Garansi sampai '.human_date($warrantyDate).($warrantyExpired?' (kadaluwarsa)':'');
-$shareUrl=whatsapp_url($isAdmin?contact_number($order['contact_phone']):null,implode("\n",$shareLines));
+$pdfLayout=$pdfLayout??false;
+$extendedAddress=$pdfLayout && (mb_strlen($order['address'])>320 || substr_count($order['address'],"\n")>5);
+$extendedComplaint=$pdfLayout && (mb_strlen($order['complaint'])>320 || substr_count($order['complaint'],"\n")>5);
+if (!$pdfLayout) {
+    $shareLines=[
+        $b['name'], 'Invoice '.$order['invoice_number'],
+        'Tanggal masuk: '.human_date($order['received_date']),
+        'Konsumen: '.$order['customer_name'],
+        'Barang: '.$order['item_name'].' '.$order['brand'].' '.$order['model'],
+        'Status: '.$order['status'],
+        'Total biaya: '.money($order['total_cost']),
+    ];
+    if (!empty($order['scheduled_at'])) $shareLines[]='Jadwal booking: '.booking_label($order['scheduled_at']);
+    if ($warrantyDate) $shareLines[]='Garansi sampai '.human_date($warrantyDate).($warrantyExpired?' (kadaluwarsa)':'');
+    $shareUrl=whatsapp_url($isAdmin?contact_number($order['contact_phone']):null,implode("\n",$shareLines));
+}
 ?>
 <!doctype html>
 <html lang="id">
@@ -23,19 +28,31 @@ $shareUrl=whatsapp_url($isAdmin?contact_number($order['contact_phone']):null,imp
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?=e($title)?> · <?=e($b['name'])?></title>
-    <link rel="stylesheet" href="assets/invoice.css?v=6">
+    <?php if ($pdfLayout): ?>
+    <style><?php readfile(ROOT.'/views/invoice-pdf.css'); ?></style>
+    <?php else: ?>
+    <link rel="stylesheet" href="assets/invoice.css?v=7">
     <link rel="stylesheet" href="assets/print.css">
     <script src="assets/invoice-print.js?v=1" defer></script>
+    <?php if (!empty($pdfAvailable)): ?><script src="assets/invoice-share.js?v=1" defer></script><?php endif; ?>
+    <?php endif; ?>
 </head>
 <body class="invoice-body">
+<?php if (!$pdfLayout): ?>
 <div class="print-toolbar">
     <a class="button secondary" href="<?=e(url('order',['id'=>$order['id']]))?>"><?=mdi('arrow-left')?> Detail servis</a>
     <span>Nota service / Invoice · A4</span>
     <button type="button" class="button" data-print><?=mdi('printer-outline')?> Cetak invoice</button>
-    <a class="button secondary" href="<?=e($shareUrl)?>" target="_blank" rel="noopener noreferrer">Bagikan via WhatsApp</a>
+    <?php if (!empty($pdfAvailable)): ?>
+        <a class="button secondary" data-invoice-download download="<?=e(InvoicePdf::filename($order))?>" href="<?=e(url('invoice-pdf',['id'=>$order['id']]))?>">Unduh PDF</a>
+        <button type="button" class="button secondary" data-invoice-share hidden>Bagikan PDF</button>
+    <?php endif; ?>
+    <a class="button secondary" href="<?=e($shareUrl)?>" target="_blank" rel="noopener noreferrer">Ringkasan WhatsApp</a>
     <?php if($isAdmin): ?><a class="button danger-outline" href="<?=e(url('invoice-delete',['id'=>$order['id']]))?>"><?=mdi('delete-outline')?> Hapus invoice</a><?php endif; ?>
     <details class="print-help" data-print-help><summary>Cetak lewat menu browser</summary><p>Di HP: menu ⋮ → Bagikan → Cetak. Di komputer: Ctrl+P atau ⌘+P.</p></details>
+    <p class="print-help" data-invoice-share-status role="status" hidden></p>
 </div>
+<?php endif; ?>
 <main class="invoice-paper">
     <header class="nota-header">
         <div class="nota-logo">
@@ -63,7 +80,7 @@ $shareUrl=whatsapp_url($isAdmin?contact_number($order['contact_phone']):null,imp
         <tbody><tr>
             <td data-heading="Data Konsumen">
                 <p><span>Nama</span> : <?=e($order['customer_name'])?></p>
-                <p><span>Alamat</span> : <?=nl2br(e($order['address']))?></p>
+                <?php if (!$extendedAddress): ?><p><span>Alamat</span> : <?=nl2br(e($order['address']))?></p><?php endif; ?>
                 <p class="nota-contact-phone"><span>No HP</span> : <?=e($order['contact_phone'])?></p>
             </td>
             <td data-heading="Data Perangkat">
@@ -77,13 +94,14 @@ $shareUrl=whatsapp_url($isAdmin?contact_number($order['contact_phone']):null,imp
             <td data-heading="Kelengkapan"><?=e(implode(', ',is_array($accessories)?$accessories:[])?:'-')?></td>
         </tr></tbody>
     </table>
+    <?php if ($extendedAddress): ?><section class="nota-notes"><p><strong>Alamat :</strong> <?=nl2br(e($order['address']))?></p></section><?php endif; ?>
     <table class="nota-table nota-work" aria-label="Status dan biaya servis">
         <colgroup><col style="width:50%"><col style="width:50%"></colgroup>
         <thead><tr><th scope="col">Status</th><th scope="col">Biaya</th></tr></thead>
         <tbody><tr>
             <td data-heading="Status">
                 <dl class="nota-fields">
-                    <div><dt>Kerusakan</dt><dd><?=nl2br(e($order['complaint']))?></dd></div>
+                    <?php if (!$extendedComplaint): ?><div><dt>Kerusakan</dt><dd><?=nl2br(e($order['complaint']))?></dd></div><?php endif; ?>
                     <div><dt>Pengerjaan di</dt><dd><?=e($order['location'])?></dd></div>
                     <div><dt>Status servis</dt><dd><?=e($order['status'])?></dd></div>
                     <?php if(!empty($order['scheduled_at'])): ?><div><dt>Jadwal booking</dt><dd><?=e(booking_label($order['scheduled_at']))?></dd></div><?php endif; ?>
@@ -101,6 +119,7 @@ $shareUrl=whatsapp_url($isAdmin?contact_number($order['contact_phone']):null,imp
             </td>
         </tr></tbody>
     </table>
+    <?php if ($extendedComplaint): ?><section class="nota-notes"><p><strong>Kerusakan :</strong> <?=nl2br(e($order['complaint']))?></p></section><?php endif; ?>
     <section class="nota-notes" aria-label="Catatan servis">
         <p><strong>Catatan :</strong> <?=nl2br(e($order['notes']?:'-'))?></p>
         <?php if($order['technician_notes']!==''): ?><p><strong>Teknisi :</strong> <?=nl2br(e($order['technician_notes']))?></p><?php endif; ?>

@@ -1,12 +1,15 @@
 FROM php:8.4-apache-bookworm
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libonig-dev \
-    && docker-php-ext-install -j2 mysqli mbstring opcache \
+    && apt-get install -y --no-install-recommends libonig-dev libpng-dev unzip \
+    && docker-php-ext-install -j2 mysqli mbstring opcache gd \
     && a2enmod remoteip \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/php.ini /usr/local/etc/php/conf.d/faeyza.ini
 COPY app/ app/

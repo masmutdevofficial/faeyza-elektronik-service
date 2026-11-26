@@ -178,10 +178,10 @@ final class Orders {
     public static function customer(array $actor): ?array { return Database::one('SELECT c.*,u.phone FROM customers c JOIN users u ON u.id=c.user_id WHERE c.user_id=? AND c.deleted_at IS NULL',[$actor['id']]); }
     public static function isComplete(array $order): bool { return in_array($order['status']??'',self::COMPLETED_STATUSES,true); }
     public static function validStatusFilter(string $status): bool { return $status==='' || isset(self::STATUS_GROUPS[$status]) || in_array($status,self::STATUSES,true); }
-    public static function get(int $id,array $actor): ?array {
+    public static function get(int $id,array $actor,bool $lock=false): ?array {
         $sql='SELECT s.*,c.user_id FROM service_orders s JOIN customers c ON c.id=s.customer_id WHERE s.id=?'; $p=[$id];
         if ($actor['role']!=='admin') { $sql.=' AND c.user_id=? AND c.deleted_at IS NULL'; $p[]=$actor['id']; }
-        return Database::one($sql,$p);
+        return Database::one($sql.($lock?' FOR UPDATE':''),$p);
     }
     private static function fields(array $d): array {
         $fields=[]; $fields['received_date']=Validate::date($d['received_date']??'',true);
@@ -286,6 +286,30 @@ final class Orders {
         $parts=Database::all('SELECT * FROM service_order_parts WHERE service_order_id=? AND quantity>0 ORDER BY spare_part_id',[$order['id']]);
         foreach ($parts as $part) Inventory::allocateLocked((int)$order['id'],(int)$part['spare_part_id'],0,$actor,'Pengembalian: servis dibatalkan');
     }
+    private static function saveStatusLocked(array $order,array $fields,array $actor): void {
+        self::returnCancelledParts($order,$fields['status'],$actor);
+        Database::query('UPDATE service_orders SET status=?,completed_date=?,warranty_date=?,revision=revision+1 WHERE id=?',[
+            $fields['status'],$fields['completed_date'],$fields['warranty_date'],$order['id'],
+        ]);
+    }
+    public static function canCancelBooking(array $order,array $actor): bool {
+        if (empty($order['scheduled_at']) || self::isComplete($order) || $order['status']==='Dibatalkan') return false;
+        if ($actor['role']==='admin') return true;
+        if ($actor['role']!=='customer' || (int)$order['user_id']!==(int)$actor['id'] || !in_array($order['status'],['Menunggu Konfirmasi','Diterima'],true)) return false;
+        return Database::one('SELECT spare_part_id FROM service_order_parts WHERE service_order_id=? AND quantity>0 LIMIT 1',[$order['id']])===null;
+    }
+    public static function cancelBooking(int $id,array $data,array $actor): void {
+        if (($data['confirm']??null)!=='1') throw new ValidationException('Centang konfirmasi pembatalan booking.');
+        $revision=Validate::integer($data['revision']??null,1);
+        Bookings::transaction(function() use($id,$revision,$actor) {
+            $order=self::get($id,$actor,true);
+            if (!$order || empty($order['scheduled_at'])) throw new ValidationException('Booking tidak ditemukan.');
+            if ($order['status']==='Dibatalkan') return;
+            if ((int)$order['revision']!==$revision) throw new ValidationException('Data booking telah berubah. Periksa kembali sebelum membatalkan.');
+            if (!self::canCancelBooking($order,$actor)) throw new ValidationException('Booking ini tidak dapat dibatalkan melalui halaman ini.');
+            self::saveStatusLocked($order,['status'=>'Dibatalkan','completed_date'=>null,'warranty_date'=>null],$actor);
+        });
+    }
     public static function changeStatus(int $id,array $d,array $actor): void {
         Auth::admin($actor);
         if (array_diff(array_keys($d),['csrf','revision','new_status','completed_date','warranty_date','confirm_cancel','return_to'])) throw new ValidationException('Permintaan ubah status memuat kolom yang tidak diizinkan.');
@@ -299,8 +323,7 @@ final class Orders {
                 Bookings::requireAvailable($order['scheduled_at'],$id,false);
             }
             if ($fields['status']==='Dibatalkan' && $order['status']!=='Dibatalkan' && ($d['confirm_cancel']??'')!=='1') throw new ValidationException('Konfirmasi pembatalan servis dan pengembalian stok diperlukan.');
-            self::returnCancelledParts($order,$fields['status'],$actor);
-            Database::query('UPDATE service_orders SET status=?,completed_date=?,warranty_date=?,revision=revision+1 WHERE id=?',[...array_values($fields),$id]);
+            self::saveStatusLocked($order,$fields,$actor);
         });
     }
     public static function summary(array $actor): array {

@@ -12,7 +12,7 @@ if (!$final || !Orders::isComplete($final)) $final=Database::one("SELECT * FROM 
 $pending=Database::one("SELECT * FROM service_orders WHERE status='Menunggu Sparepart' AND completed_date='2032-04-05' LIMIT 1");
 if (!$final || !$pending) throw new RuntimeException('Jalankan tests/run.php sebelum QA cetak.');
 file_put_contents(__DIR__.'/artifacts/print-fixtures.json',json_encode(['warrantyDate'=>$final['warranty_date'],'invoice'=>$final['invoice_number']]));
-$initial=Database::one('SELECT * FROM service_orders WHERE total_cost IS NULL ORDER BY id DESC LIMIT 1');
+$initial=Database::one("SELECT * FROM service_orders WHERE total_cost IS NULL AND status NOT IN ('Selesai','Sudah Diambil') ORDER BY id DESC LIMIT 1");
 $long=$final;
 // Stres layout: panjang maksimum masing-masing field, disertai sentinel di akhir untuk cek tidak terpotong.
 foreach(['address','complaint','notes','technician_notes'] as $field) $long[$field]=str_repeat('Teks panjang uji cetak perangkat. ',115).' AKHIR-'.strtoupper($field);

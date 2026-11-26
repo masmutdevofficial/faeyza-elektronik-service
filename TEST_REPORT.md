@@ -453,3 +453,22 @@ Total **669 pemeriksaan otomatis PASS, 0 FAIL**. Instalasi Apache/XAMPP/panel ho
 Browser plugin tidak dapat diinisialisasi (Trusted RPC service browser tidak tersedia); panduan troubleshooting dibaca. QA lokal dijalankan melalui Playwright headless memakai executable Chrome yang sudah ada dan profil sementara, bukan browser/sesi klien. Dependensi Node hanya untuk testing. Perintah: PLAYWRIGHT_MODULE menunjuk dependency Playwright yang tersedia, lalu node tests/summary-stock-ui.mjs. Semua request mutasi mengarah ke loopback 8081 dengan APP_ENV=testing/faeyza_test. Log PHP QA tidak memuat warning/fatal. 56 file source PHP lulus lint. Script lint diperbaiki agar tidak mengulang salinan aplikasi dari tests/artifacts; tidak ada kegagalan aplikasi pada regresi akhir.
 
 Bukti visual summary-stock-adjustment-mobile.jpg diperiksa: label stok habis, form jumlah akhir/alasan dan tombol simpan terbaca pada 375px tanpa overflow. Paket update output/delivery/faeyza-perbaikan-ringkasan-stok-20261120.zip (8 entri, 18.575 byte) memuat enam file runtime dan dua berkas instruksi/manifest. SHA256 26d3d7f27e1962191dea2fb77451e1d4c255e07dd6fe3f8e271baff6fa977c13. ZIP penuh juga diperbarui: 105 file, 339.653 byte, SHA256 25c7d6b3825e6596ede4c35b8688e46a37643ba2a4b190d847eef92887ed2c14. Paket tidak menyertakan .env/data/log/sesi; patch tidak mengganti .htaccess, branding atau schema. Source belum dipush/redeploy pada fase ini; hasil siap diperiksa dan dipasang ke hosting dengan backup sesuai panduan update.
+
+## Keterangan sparepart dan unduhan invoice PDF
+
+- `php -d extension=gd tests/run.php --reset-test` pada MariaDB lokal `faeyza_test`. 556 PASS, 0 FAIL, 0 BLOCKED. Mencakup letak dan escaping keterangan, unduhan untuk pemilik dan admin, serta penolakan akses PDF lintas akun dan tanpa sesi.
+- Chrome headless pada 375 px memverifikasi kolom Keterangan, pengguliran tabel, dan unduhan dengan nama invoice. Simulasi Web Share API menerima lampiran `application/pdf`, termasuk setelah aktivasi klik awal kedaluwarsa. Pengiriman ke aplikasi WhatsApp perangkat klien belum diuji.
+- PDF booking dan PDF selesai masing-masing satu halaman A4. Inspeksi Poppler memeriksa tata letak, logo, biaya, garansi dan tanda tangan. Pemeriksaan pypdf menemukan seluruh penanda teks dari catatan panjang dan teks tanpa spasi pada PDF multipage.
+- `tests/print.ps1` mencatat 42 PASS setelah fixture invoice awal dibatasi ke status yang belum selesai. PHP lint 68 file dan syntax check JavaScript lulus. Composer memvalidasi lock file dan audit tanpa advisory.
+- Pengujian berlangsung lokal. Fitur ini memakai skema yang sudah tersedia sejak migrasi v5. Build Coolify dan shared hosting belum dijalankan pada pembaruan ini.
+
+## Booking mendatang pada agenda lokal
+
+- `php tests/run.php --reset-test` pada database `faeyza_test` menghasilkan 561 PASS, 0 FAIL, 0 BLOCKED. Simulasi memverifikasi pengajuan pelanggan, penyimpanan jadwal beserta invoice, tampilan agenda bawaan, filter satu hari, tautan dari detail servis, serta pengecualian booking yang dibatalkan.
+- Chrome headless 375 px memverifikasi hasil agenda, filter tanggal, dan tautan dari detail. Lint PHP pada empat file yang diperbarui lulus.
+- Perbaikan agenda memakai kolom jadwal dari skema v5 yang sudah ada.
+
+## Pembatalan booking oleh pelanggan dan admin
+
+- `php tests/run.php --reset-test` pada `faeyza_test` menghasilkan 573 PASS, 0 FAIL, 0 BLOCKED. Uji mencakup konfirmasi, CSRF, kepemilikan booking, pembatalan kedua role, invoice setelah batal, pelepasan slot, serta pengembalian stok tepat sekali.
+- Chrome headless 375 px menguji pembatalan dari detail pelanggan dan agenda admin. Uji awal menemukan tombol menutupi checkbox pada layar kecil. Setelah menghapus gaya tombol melekat pada formulir konfirmasi, kedua alur lulus. Lint PHP dan pemeriksaan diff lulus.

@@ -8,3 +8,4 @@
 !/tests/artifacts/.gitkeep
 /tests/local-*.json
 /output/
+/vendor/
