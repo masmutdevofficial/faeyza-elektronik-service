@@ -8,10 +8,15 @@ $nextBookingDay=(new DateTimeImmutable($bookingDate))->modify('+1 day')->format(
 $bookingRoute=['booking'=>'1'];
 $bookingForm=$bookingClient->request('service-new','GET',[],$bookingRoute);
 check($bookingForm['code']===200&&str_contains($bookingForm['body'],'Jam booking (WIB)')&&str_contains($bookingForm['body'],'name="booking_time"'),'36 form booking membuka kolom tanggal dan jam');
+$adminBookingForm=$bookingAdmin->request('service-new','GET',[],$bookingRoute);
+check($adminBookingForm['code']===200&&str_contains($adminBookingForm['body'],'<strong>Home Service</strong>')&&!str_contains($adminBookingForm['body'],'name="location"')&&str_contains($bookingForm['body'],'<strong>Home Service</strong>')&&!str_contains($bookingForm['body'],'name="location"'),'42 form Booking servis otomatis Home Service untuk kedua role');
+$regularServiceForm=$bookingClient->request('service-new');
+check($regularServiceForm['code']===200&&preg_match('/<select name="location" required><option[^>]*>Bengkel<\/option><option[^>]*>Home Service<\/option>/', $regularServiceForm['body'])===1,'42 form Servis baru biasa menampilkan kedua pilihan');
 $bookingPayload=fixture(['csrf'=>$bookingClient->form('service-new',$bookingRoute),'model'=>'Booking Model QA','booking_date'=>$bookingDate,'booking_time'=>'09:00']);
 $booked=$bookingClient->request('service-new','POST',$bookingPayload,$bookingRoute);
 preg_match('/Location:.*[&?]id=(\d+)/i',$booked['headers'],$bookingMatch);$bookingId=(int)($bookingMatch[1]??0);
 check($booked['code']===303&&$bookingId&&Orders::get($bookingId,$a)['scheduled_at']===$bookingDate.' 09:00:00','36 pelanggan membuat booking dan invoice melalui HTTP');
+check($bookingPayload['location']==='Bengkel'&&Orders::get($bookingId,$a)['location']==='Home Service','42 server mengunci lokasi booking meski request mengirim Bengkel');
 $bookingNumber=Orders::get($bookingId,$a)['invoice_number'];
 $receipt=$bookingClient->request('success','GET',[],['id'=>$bookingId]);
 check($receipt['code']===200&&str_contains($receipt['body'],'Booking tersimpan')&&str_contains($receipt['body'],$bookingNumber)&&str_contains($receipt['body'],'09:00 WIB'),'38 halaman sukses mengonfirmasi jadwal booking dan invoice');
@@ -102,6 +107,18 @@ $contactHtml=$bookingClient->request('contact');
 check($contactHtml['code']===200&&str_contains($contactHtml['body'],'tel:+628170002466')&&str_contains($contactHtml['body'],'https://wa.me/628170002466'),'36 halaman kontak punya tautan telepon dan WhatsApp bengkel');
 check($bookingClient->request('orders','GET',[],['q'=>'Booking Model QA'])['code']===200&&count(Orders::listing($a,'Booking Model QA'))===1&&Orders::listing($b,'Booking Model QA')===[],'36 pencarian tipe/model perangkat tetap dibatasi pada pemilik');
 check(str_contains($bookingAdmin->request('order','GET',[],['id'=>$bookingId])['body'],'tel:+6281811122233'),'36 kontak pelanggan bisa ditelepon dari detail servis admin');
+$adminBookingDate=(new DateTimeImmutable($bookingDate))->modify('+8 days')->format('Y-m-d');
+$adminBookingPayload=fixture(['csrf'=>$bookingAdmin->form('service-new',$bookingRoute),'customer_id'=>Orders::customer($a)['id'],'status'=>'Diterima','booking_date'=>$adminBookingDate,'booking_time'=>'14:00']);
+unset($adminBookingPayload['location']);
+$adminBookingResult=$bookingAdmin->request('service-new','POST',$adminBookingPayload,$bookingRoute);
+preg_match('/Location:.*[&?]id=(\d+)/i',$adminBookingResult['headers'],$adminBookingMatch);
+check($adminBookingResult['code']===303&&(Orders::get((int)($adminBookingMatch[1]??0),$admin)['location']??null)==='Home Service','42 booking admin tersimpan sebagai Home Service tanpa input lokasi');
+foreach(['Bengkel','Home Service'] as $regularLocation) {
+    $regularPayload=fixture(['csrf'=>$bookingClient->form('service-new'),'location'=>$regularLocation]);
+    $regularResult=$bookingClient->request('service-new','POST',$regularPayload);
+    preg_match('/Location:.*[&?]id=(\d+)/i',$regularResult['headers'],$regularMatch);
+    check($regularResult['code']===303&&(Orders::get((int)($regularMatch[1]??0),$a)['location']??null)===$regularLocation,'42 Servis baru biasa menyimpan lokasi '.$regularLocation);
+}
 
 $descriptionPart=Inventory::save(null,partData('DESCRIPTION-QA')+['description'=>'Komponen <uji-cetak>'],$admin);
 check(str_contains($bookingAdmin->request('part','GET',[],['id'=>$descriptionPart])['body'],'Komponen &lt;uji-cetak&gt;'),'36 keterangan sparepart tersimpan dan di-escape');

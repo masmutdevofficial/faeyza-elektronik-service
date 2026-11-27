@@ -482,3 +482,8 @@ Bukti visual summary-stock-adjustment-mobile.jpg diperiksa: label stok habis, fo
 
 - `php tests/run.php --reset-test` pada `faeyza_test` menghasilkan 581 PASS, 0 FAIL, 0 BLOCKED. Pemeriksaan mencakup pemisahan nama dan nomor HP, formulir cadangan, penyimpanan status, validasi filter agenda, dan pembatasan akses admin.
 - Chrome headless 375 px memverifikasi jarak nama dan nomor HP, dialog ubah status, kewajiban tanggal selesai, serta hasil yang tersimpan pada tanggal agenda semula. Lint PHP dan pemeriksaan diff lulus.
+
+## Lokasi Home Service pada form Booking servis
+
+- `php tests/run.php --reset-test` pada `faeyza_test` menghasilkan 587 PASS, 0 FAIL, 0 BLOCKED. Uji mencakup form kedua role, penetapan Home Service saat kiriman memuat Bengkel atau tanpa lokasi, dan penyimpanan kedua lokasi pada form Servis baru biasa.
+- Chrome headless 375 px memverifikasi pengajuan booking Home Service, halaman sukses, dan pilihan lokasi pada form Servis baru biasa. Lint PHP dan pemeriksaan diff lulus.

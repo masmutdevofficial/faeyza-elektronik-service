@@ -245,7 +245,10 @@ if ($page==='service-new' || $page==='service-edit') {
             }
             if ($editing) { Orders::update($id,$_POST,$user); flash('Perubahan servis berhasil disimpan.'); redirect('order',['id'=>$id]); }
             $submission=$_POST;
-            if ($bookingRequested && Bookings::fromForm($submission)===null) throw new ValidationException('Isi tanggal dan jam booking.');
+            if ($bookingRequested) {
+                if (Bookings::fromForm($submission)===null) throw new ValidationException('Isi tanggal dan jam booking.');
+                $submission['location']='Home Service';
+            }
             if ($lockedCustomer) {
                 if (array_key_exists('customer_id',$submission) && Validate::integer($submission['customer_id'],1)!==(int)$lockedCustomer['id']) throw new ValidationException('Konsumen pesanan tidak sesuai dengan halaman yang dibuka.');
                 $submission['customer_id']=$lockedCustomer['id'];

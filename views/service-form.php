@@ -21,7 +21,11 @@ $optionalOpen=$editing || !empty($error) || !empty($data['serial_number']) || !e
 <label class="field"><span><?=e($label)?> <b>*</b></span><select name="<?=e($key)?>" required data-custom-select="<?=e($key)?>_custom"><option value="">Pilih…</option><?php foreach($opts as $opt): ?><option <?=$value===$opt?'selected':''?>><?=e($opt)?></option><?php endforeach; ?><option value="Lainnya" <?=$custom?'selected':''?>>Lainnya</option></select></label><label class="field custom-field" data-custom-field="<?=e($key)?>_custom" <?=$custom?'':'hidden'?>><span><?=e($label)?> lainnya <b>*</b></span><input name="<?=e($key)?>_custom" value="<?=e($customValue)?>" maxlength="120" <?=$custom?'required':''?>></label>
 <?php endforeach; ?>
 <?php input_field('model','Model',$data,'text',true,'maxlength="120"'); ?>
+<?php if($bookingRequested): ?>
+<div class="field"><span>Pengerjaan di</span><strong>Home Service</strong></div>
+<?php else: ?>
 <label class="field"><span>Pengerjaan di <b>*</b></span><select name="location" required><?php foreach(['Bengkel','Home Service'] as $v): ?><option <?=($data['location']??'')===$v?'selected':''?>><?=e($v)?></option><?php endforeach; ?></select></label>
+<?php endif; ?>
 <?php textarea_field('complaint','Kerusakan / keluhan',$data,true); ?>
 </div>
 <details class="optional-details" <?=$optionalOpen?'open':''?>><summary>Serial, kelengkapan & catatan <span>Opsional</span><?=mdi('plus')?></summary><div class="form-grid">
