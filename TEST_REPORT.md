@@ -472,3 +472,13 @@ Bukti visual summary-stock-adjustment-mobile.jpg diperiksa: label stok habis, fo
 
 - `php tests/run.php --reset-test` pada `faeyza_test` menghasilkan 573 PASS, 0 FAIL, 0 BLOCKED. Uji mencakup konfirmasi, CSRF, kepemilikan booking, pembatalan kedua role, invoice setelah batal, pelepasan slot, serta pengembalian stok tepat sekali.
 - Chrome headless 375 px menguji pembatalan dari detail pelanggan dan agenda admin. Uji awal menemukan tombol menutupi checkbox pada layar kecil. Setelah menghapus gaya tombol melekat pada formulir konfirmasi, kedua alur lulus. Lint PHP dan pemeriksaan diff lulus.
+
+## Laporan pendapatan bulanan
+
+- `php tests/run.php --reset-test` pada `faeyza_test` menghasilkan 577 PASS, 0 FAIL, 0 BLOCKED. Regresi mencakup agregasi DECIMAL, tanggal selesai lintas tahun, pembatasan rentang tanggal, bulan kosong, serta 12 bulan tahun berjalan.
+- Chrome headless memverifikasi filter dan keterbacaan tabel pada 375, 768, dan 1440 px. Lint PHP dan pemeriksaan diff lulus. Laporan memakai skema yang sudah tersedia.
+
+## Kontak dan ubah status langsung dari agenda booking
+
+- `php tests/run.php --reset-test` pada `faeyza_test` menghasilkan 581 PASS, 0 FAIL, 0 BLOCKED. Pemeriksaan mencakup pemisahan nama dan nomor HP, formulir cadangan, penyimpanan status, validasi filter agenda, dan pembatasan akses admin.
+- Chrome headless 375 px memverifikasi jarak nama dan nomor HP, dialog ubah status, kewajiban tanggal selesai, serta hasil yang tersimpan pada tanggal agenda semula. Lint PHP dan pemeriksaan diff lulus.

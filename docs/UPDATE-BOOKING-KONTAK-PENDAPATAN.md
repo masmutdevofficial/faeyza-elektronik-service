@@ -2,10 +2,11 @@
 
 - Pelanggan memilih tanggal dan jam WIB di **Booking servis**. Dua booking boleh pada tanggal yang sama jika selisih mulai minimal tiga jam. Jika bentrok, form meminta pelanggan mengganti tanggal atau jam dan mempertahankan isian. **Jadwal servis** menampilkan booking mulai hari ini dan bisa difilter berdasarkan tanggal. Admin dapat mengganti jadwal pada Edit servis. Pembatalan membebaskan slot.
 - Pelanggan bisa memilih **Batalkan booking** di detail booking miliknya selama servis masih menunggu konfirmasi atau diterima dan sparepart belum dialokasikan. Untuk booking yang sudah ditangani, hubungi bengkel. Admin bisa membatalkan booking aktif dari detail servis atau agenda. Pembatalan mengubah status, mengembalikan alokasi sparepart jika ada, dan menyimpan invoice dalam riwayat.
+- Admin bisa memilih **Ubah status** langsung di **Jadwal servis**. Sesudah menyimpan, agenda kembali memakai tanggal yang sedang difilter.
 - Admin dapat mengetuk nomor pelanggan untuk telepon atau membuka WhatsApp dari Konsumen, Servis, dan Jadwal servis. Halaman **Kontak bengkel** tersedia di akun pelanggan.
 - Pencarian Servis dan Invoice juga membaca jenis barang, merek, dan model. Tambah/Edit sparepart menyediakan keterangan yang dapat dicari.
 - **Bagikan via WhatsApp** membuka draf ringkasan invoice. Admin diarahkan ke nomor kontak pesanan dan pelanggan memilih penerima. Di halaman invoice, **Cetak invoice** menyediakan Simpan sebagai PDF untuk membagikan nota lengkap. [Panduan WhatsApp](https://faq.whatsapp.com/5913398998672934)
-- **Pendapatan** menjumlah biaya yang sudah diisi pada servis Selesai/Sudah Diambil menurut rentang tanggal selesai. Angka ini menunjukkan nilai servis tercatat. Aplikasi belum menyimpan status pembayaran.
+- **Pendapatan** menampilkan Januari–Desember untuk tahun berjalan secara bawaan. Gunakan filter tanggal untuk memilih periode lain. Setiap baris menjumlah biaya servis Selesai/Sudah Diambil menurut tanggal selesai. Bulan tanpa biaya tercatat tampil sebagai Rp0 dengan 0 servis. Angka menunjukkan nilai servis tercatat, terlepas dari pembayaran.
 - **Hapus konsumen** meminta password admin yang sedang masuk dan konfirmasi penghapusan.
 
 ## Update hosting yang sudah terpasang

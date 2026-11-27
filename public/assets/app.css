@@ -132,3 +132,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
 .status-dialog:not([open]){display:none}
 .contact-actions{display:inline-flex;flex-wrap:wrap;gap:4px 10px}
 .contact-actions a{text-decoration:underline;text-underline-offset:3px}
+.revenue-table{white-space:normal}
+.revenue-table :is(th,td):not(:first-child){text-align:right}
+.revenue-table td:last-child{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:600px){.revenue-table :is(th,td){padding:12px}}

@@ -54,6 +54,16 @@ check(count(array_filter($raceBookings,fn($result)=>$result['ok']??false))===1&&
 $agenda=$bookingAdmin->request('bookings','GET',[],['day'=>$bookingDate]);
 check($agenda['code']===200&&str_contains($agenda['body'],'15:00')&&str_contains($agenda['body'],'12:00'),'36 admin melihat agenda booking pada tanggal pilihan');
 check($bookingClient->request('bookings')['code']===403&&$bookingClient->request('revenue')['code']===403,'36 agenda admin dan pendapatan tidak dapat dibuka pelanggan');
+$agendaOrder=Orders::get($bookingId,$admin);
+$agendaParams=['id'=>$bookingId,'return_to'=>'bookings','day'=>$bookingDate,'p'=>1];
+$agendaFallback=$bookingAdmin->request('service-status','GET',[],$agendaParams);
+check(str_contains($agenda['body'],'</strong><small><span class="contact-actions"><a href="tel:')&&str_contains($agenda['body'],'return_to=bookings&amp;day='.$bookingDate)&&substr_count($agenda['body'],'data-status-dialog')===1,'41 nama dan nomor HP terpisah serta agenda menyediakan aksi status cepat');
+check($agendaFallback['code']===200&&str_contains($agendaFallback['body'],'page=bookings&amp;day='.$bookingDate.'&amp;p=1'),'41 halaman cadangan kembali ke agenda dengan filter yang sama');
+$agendaStatusPayload=['csrf'=>$bookingAdmin->form('service-status',$agendaParams),'revision'=>$agendaOrder['revision'],'new_status'=>'Menunggu Sparepart','return_to'=>'bookings'];
+$agendaStatusSaved=$bookingAdmin->request('service-status','POST',$agendaStatusPayload,$agendaParams);
+$agendaOrderAfter=Orders::get($bookingId,$admin);
+check($agendaStatusSaved['code']===303&&str_contains($agendaStatusSaved['headers'],'page=bookings&day='.$bookingDate.'&p=1')&&$agendaOrderAfter['status']==='Menunggu Sparepart'&&$agendaOrderAfter['scheduled_at']===$agendaOrder['scheduled_at'],'41 status tersimpan dan admin kembali ke tanggal agenda semula');
+check($bookingAdmin->request('service-status','GET',[],array_replace($agendaParams,['day'=>'tanggal salah']))['code']===400&&$bookingClient->request('service-status','GET',[],$agendaParams)['code']===403,'41 filter tanggal divalidasi dan perubahan status khusus admin');
 
 $cancelStockDay=(new DateTimeImmutable($bookingDate))->modify('+6 days')->format('Y-m-d');
 $cancelStockId=Orders::create(fixture(['booking_date'=>$cancelStockDay,'booking_time'=>'10:00','model'=>'Booking Admin Batal QA']),$a);
@@ -111,4 +121,15 @@ check(Orders::revenue($admin,'2035-02-11','2035-02-11')===[],'36 pendapatan memb
 $revenueHtml=$bookingAdmin->request('revenue','GET',[],['from'=>$revenueDate,'to'=>$revenueDate]);
 check($revenueHtml['code']===200&&str_contains($revenueHtml['body'],'Rp175.000,75'),'36 halaman pendapatan menampilkan total Rupiah');
 check($bookingAdmin->request('revenue','GET',[],['from'=>'2035-02-11','to'=>$revenueDate])['code']===422,'36 periode pendapatan terbalik ditolak');
+foreach (['2034-12-31'=>'10000.00','2035-02-15'=>'25000.25','2035-03-01'=>'34000.00'] as $completed=>$fee) {
+    Orders::create(fixture(['customer_id'=>$revenueOwner,'status'=>'Selesai','received_date'=>'2034-12-30','completed_date'=>$completed,'total_cost'=>$fee]),$admin);
+}
+$monthlyRows=Orders::revenue($admin,'2034-12-01','2035-03-31');
+check(array_column($monthlyRows,'revenue_month')===['2034-12','2035-02','2035-03']&&array_column($monthlyRows,'amount')===['10000.00','200001.00','34000.00'],'40 pendapatan dikelompokkan per bulan menurut tanggal selesai lintas tahun');
+check((int)$monthlyRows[1]['services']===4&&(int)$monthlyRows[0]['total_services']===6&&$monthlyRows[0]['total_amount']==='244001.00','40 pembulatan DECIMAL dan total seluruh periode konsisten');
+$monthlyHtml=$bookingAdmin->request('revenue','GET',[],['from'=>'2034-12-01','to'=>'2035-03-31']);
+check($monthlyHtml['code']===200&&str_contains($monthlyHtml['body'],'<time datetime="2035-01">Januari 2035</time></td><td>0</td><td class="amount">Rp0</td>')&&str_contains($monthlyHtml['body'],'Rp244.001'),'40 laporan menampilkan Rp0 untuk bulan kosong dan total periode yang tepat');
+$defaultRevenue=$bookingAdmin->request('revenue');
+$revenueYear=substr(Clock::today(),0,4);
+check($defaultRevenue['code']===200&&preg_match_all('/<time datetime="'.preg_quote($revenueYear,'/').'-\d{2}">/',$defaultRevenue['body'])===12&&str_contains($defaultRevenue['body'],'Desember '.$revenueYear),'40 halaman pendapatan bawaan menampilkan 12 bulan tahun berjalan');
 file_put_contents(__DIR__.'/local-booking-fixtures.json',json_encode(['id'=>$bookingId,'day'=>$bookingDate,'part'=>$descriptionPart,'revenue_date'=>$revenueDate,'replacement_id'=>$bookingReplacement],JSON_THROW_ON_ERROR));

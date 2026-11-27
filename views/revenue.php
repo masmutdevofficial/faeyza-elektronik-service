@@ -10,8 +10,29 @@
     <div class="cost-block"><span>Total biaya servis selesai</span><strong data-testid="revenue-total"><?=e(money($revenue[0]['total_amount']??'0'))?></strong><small><?=e($revenue[0]['total_services']??0)?> servis dengan biaya tercatat</small></div>
     <?php endif; ?>
 </section>
-<?php if($revenue): ?><section class="panel"><div class="table-scroll"><table>
-    <thead><tr><th>TANGGAL SELESAI</th><th>SERVIS</th><th>TOTAL BIAYA</th></tr></thead>
-    <tbody><?php foreach($revenue as $day): ?><tr><td><?=e(human_date($day['completed_date']))?></td><td><?=e($day['services'])?></td><td><?=e(money($day['amount']))?></td></tr><?php endforeach; ?></tbody>
-</table></div></section><?php endif; ?>
+<?php if(!$error):
+    $months=new DatePeriod(
+        new DateTimeImmutable(substr($from,0,7).'-01'),
+        new DateInterval('P1M'),
+        (new DateTimeImmutable(substr($to,0,7).'-01'))->modify('+1 month')
+    );
+    $byMonth=array_column($revenue,null,'revenue_month');
+    $monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+?>
+<section class="panel">
+    <div class="panel-heading"><h2>Pendapatan per bulan</h2></div>
+    <div class="table-scroll"><table class="revenue-table">
+        <thead><tr><th scope="col">Bulan</th><th scope="col">Servis</th><th scope="col">Total biaya</th></tr></thead>
+        <tbody>
+        <?php foreach($months as $month):
+            $key=$month->format('Y-m');
+            $monthly=$byMonth[$key]??[];
+            $label=$monthNames[(int)$month->format('n')-1].' '.$month->format('Y');
+        ?>
+        <tr><td><time datetime="<?=e($key)?>"><?=e($label)?></time></td><td><?=e($monthly['services']??0)?></td><td class="amount"><?=e(money($monthly['amount']??'0'))?></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table></div>
+</section>
+<?php endif; ?>
 <?php require ROOT.'/views/footer.php'; ?>

@@ -101,14 +101,16 @@ if ($page==='booking-cancel') {
 }
 if ($page==='revenue') {
     if ($method!=='GET') abort_page(405);
-    $today=Clock::today();
+    $year=substr(Clock::today(),0,4);
+    $defaultFrom=$year.'-01-01';
+    $defaultTo=$year.'-12-31';
     try {
-        $from=Validate::date($_GET['from']??null)??substr($today,0,7).'-01';
-        $to=Validate::date($_GET['to']??null)??$today;
+        $from=Validate::date($_GET['from']??null)??$defaultFrom;
+        $to=Validate::date($_GET['to']??null)??$defaultTo;
         if ($from>$to) throw new ValidationException('Tanggal mulai harus sebelum atau sama dengan tanggal akhir.');
         $revenue=Orders::revenue($user,$from,$to);
     } catch(ValidationException $e) {
-        $from=$from??substr($today,0,7).'-01'; $to=$to??$today; $revenue=[];
+        $from=$from??$defaultFrom; $to=$to??$defaultTo; $revenue=[];
         $error=$e->getMessage(); http_response_code(422);
     }
     render('revenue',compact('from','to','revenue','error')); return;
@@ -191,7 +193,7 @@ if (in_array($page,['order','invoice','invoice-pdf','success'],true)) {
 if ($page==='service-status') {
     $statusOrder=Orders::get($id,$user); if (!$statusOrder) abort_page(404);
     $returnTo=($method==='POST'?($_POST['return_to']??'order'):($_GET['return_to']??'order'));
-    if (!is_string($returnTo) || !in_array($returnTo,['order','orders'],true)) abort_page(400);
+    if (!is_string($returnTo) || !in_array($returnTo,['order','orders','bookings'],true)) abort_page(400);
     $statusBackParams=['id'=>$id]; $statusRouteParams=['id'=>$id,'return_to'=>$returnTo];
     if ($returnTo==='orders') {
         try {
@@ -201,6 +203,14 @@ if ($page==='service-status') {
         } catch(ValidationException) { abort_page(400); }
         $statusBackParams=['q'=>$returnQuery,'status'=>$returnStatus,'p'=>$returnPage];
         $statusRouteParams+=['q'=>$returnQuery,'filter_status'=>$returnStatus,'p'=>$returnPage];
+    }
+    if ($returnTo==='bookings') {
+        try {
+            $returnDay=Validate::date($_GET['day']??null);
+            $returnPage=Validate::integer($_GET['p']??1,1,100000);
+        } catch(ValidationException) { abort_page(400); }
+        $statusBackParams=['day'=>$returnDay,'p'=>$returnPage];
+        $statusRouteParams+=$statusBackParams;
     }
     if ($method==='POST') {
         try {

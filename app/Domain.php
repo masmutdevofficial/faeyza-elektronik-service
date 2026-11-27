@@ -340,10 +340,11 @@ final class Orders {
     }
     public static function revenue(array $actor,string $from,string $to): array {
         Auth::admin($actor);
-        return Database::all("SELECT completed_date,COUNT(*) AS services,SUM(total_cost) AS amount,
+        return Database::all("SELECT DATE_FORMAT(completed_date,'%Y-%m') AS revenue_month,
+            COUNT(*) AS services,SUM(total_cost) AS amount,
             SUM(COUNT(*)) OVER () AS total_services,SUM(SUM(total_cost)) OVER () AS total_amount
             FROM service_orders WHERE status IN ('Selesai','Sudah Diambil') AND total_cost IS NOT NULL
-            AND completed_date BETWEEN ? AND ? GROUP BY completed_date ORDER BY completed_date DESC",[$from,$to]);
+            AND completed_date BETWEEN ? AND ? GROUP BY revenue_month ORDER BY revenue_month",[$from,$to]);
     }
     public static function listing(array $actor,string $query='',?string $status=null,int $page=1,bool $includeArchived=false): array {
         $where=[]; $params=[];
