@@ -43,6 +43,12 @@ if ($page==='account') {
     if ($method==='POST') {
         try {
             $action=Validate::text($_POST,'action',30);
+            if ($action==='notification-email') {
+                if ($user['role']!=='admin') abort_page(403);
+                OrderEmail::saveRecipient($_POST,$user);
+                flash('Email notifikasi berhasil disimpan.');
+                redirect('account');
+            }
             if ($action==='phone') { if ($user['role']!=='admin') abort_page(403); $updated=Accounts::changePhone($_POST,$user); }
             elseif ($action==='password') $updated=Accounts::changePassword($_POST,$user);
             else throw new ValidationException('Permintaan tidak valid.');
@@ -50,7 +56,8 @@ if ($page==='account') {
             flash($action==='phone'?'Nomor HP berhasil diperbarui.':'Password berhasil diperbarui.'); redirect('account');
         } catch(ValidationException $e) { $error=$e->getMessage(); http_response_code(422); }
     }
-    render('account',compact('data','error')); return;
+    $notificationEmail=$user['role']==='admin'?OrderEmail::recipient():null;
+    render('account',compact('data','error','notificationEmail')); return;
 }
 if ($page==='customer-password') {
     $customer=Database::one("SELECT c.id,c.name,u.phone FROM customers c JOIN users u ON u.id=c.user_id WHERE c.id=? AND u.role='customer' AND c.deleted_at IS NULL",[$id]);

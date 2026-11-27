@@ -27,6 +27,10 @@ final class Migrations {
                 if (!$exists) Database::connection()->query(file_get_contents(ROOT.'/database/migrations/'.$file));
             }
             Database::query('INSERT IGNORE INTO schema_migrations(version) VALUES (?)',[5]);
+            foreach (['006_email_notification_settings.sql','006_order_email_notifications.sql'] as $file) {
+                Database::connection()->query(file_get_contents(ROOT.'/database/migrations/'.$file));
+            }
+            Database::query('INSERT IGNORE INTO schema_migrations(version) VALUES (?)',[6]);
         } finally { Database::query('SELECT RELEASE_LOCK(?)',[$lock]); }
     }
 }

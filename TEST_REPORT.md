@@ -487,3 +487,10 @@ Bukti visual summary-stock-adjustment-mobile.jpg diperiksa: label stok habis, fo
 
 - `php tests/run.php --reset-test` pada `faeyza_test` menghasilkan 587 PASS, 0 FAIL, 0 BLOCKED. Uji mencakup form kedua role, penetapan Home Service saat kiriman memuat Bengkel atau tanpa lokasi, dan penyimpanan kedua lokasi pada form Servis baru biasa.
 - Chrome headless 375 px memverifikasi pengajuan booking Home Service, halaman sukses, dan pilihan lokasi pada form Servis baru biasa. Lint PHP dan pemeriksaan diff lulus.
+
+## Notifikasi email pesanan pelanggan
+
+- `APP_ENV=testing php bin/migrate.php --only-db=faeyza_test` berhasil dari skema v5 dan saat diulang. `php bin/doctor.php` mengonfirmasi kedua tabel email.
+- `php tests/run.php --reset-test` menghasilkan 599 PASS, 0 FAIL, 0 BLOCKED. Uji mencakup pengaturan penerima admin, penolakan akses pelanggan dan CSRF, antrean pesanan biasa dan booking, pencegahan duplikasi, penonaktifan, serta penghapusan antrean bersama invoice.
+- `python tests/order-email-smtp.py /path/to/php` berhasil mengirim dua email ke relay loopback. STARTTLS dan SMTPS diuji dengan autentikasi serta verifikasi sertifikat. Pengujian juga gagal-kirim sementara, menjadwalkan ulang, dan memastikan email yang diterima relay tidak dikirim lagi pada proses berikutnya. Percobaan awal gagal membaca jalur sertifikat sementara Windows. Setelah jalur PHP dikutip, pengujian lulus.
+- Chrome headless 375 px berhasil menyimpan email di menu Akun. Lint 72 file PHP, audit Composer tanpa advisory, pemeriksaan YAML konfigurasi, dan pemeriksaan diff lulus. Image Docker dan pengiriman ke kotak masuk hosting belum diuji pada pembaruan ini.

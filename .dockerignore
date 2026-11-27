@@ -21,3 +21,4 @@
 !bin/create-admin.php
 !bin/doctor.php
 !bin/migrate.php
+!bin/send-order-emails.php

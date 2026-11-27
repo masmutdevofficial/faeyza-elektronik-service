@@ -8,6 +8,8 @@ Panduan klien untuk XAMPP dan shared hosting tersedia di [docs/PANDUAN-INSTALASI
 
 Deployment Docker/Coolify: lihat [DEPLOYMENT.md](DEPLOYMENT.md). Database produksi memakai container dan volume khusus Faeyza, terpisah dari database lokal maupun aplikasi lain.
 
+**Notifikasi pesanan ke email admin** memakai migrasi v6. Ikuti [panduan SMTP, migrasi, dan jadwal pengiriman](docs/NOTIFIKASI-EMAIL.md) sebelum memperbarui instalasi yang sudah berjalan.
+
 Tanda tangan bengkel diatur per pesanan melalui **Edit servis → Pengerjaan & biaya**. Toggle muncul untuk status **Selesai / Sudah Diambil**, default aktif. Simpan perubahan untuk menerapkannya pada invoice dan cetak. Gambar asli disimpan privat di `config/assets/faeyza-ttd.png`; konfigurasi berada pada `invoice_signature` di branding.php. File tidak disajikan langsung melalui URL publik.
 
 Pembaruan database lama: backup dahulu, gunakan akun migrasi yang memiliki CREATE/ALTER/INSERT pada database Faeyza, lalu jalankan `php bin/migrate.php --only-db=NAMA_DATABASE`. Target harus sama dengan DB_NAME. Migrasi v2 menambahkan `show_workshop_signature` (default 1); v3 menambahkan penanda penghapusan konsumen/sparepart, versi sesi pengguna, dan audit record_events; v4 menambahkan `spare_parts.part_type`. Jalankan migrasi sebelum merilis kode baru. Tidak ada penghapusan data lama. `bin/setup.php` menjalankan migrasi untuk instalasi baru maupun skema lama. Akun runtime memakai SELECT/INSERT/UPDATE serta DELETE terbatas pada enam tabel untuk penghapusan permanen; lihat docs/PENGHAPUSAN-DATA.md.

@@ -242,7 +242,7 @@ final class Orders {
         } else { $customer=self::customer($actor); $fields+=['status'=>'Menunggu Konfirmasi','completed_date'=>null,'warranty_date'=>null,'total_cost'=>null,'technician_notes'=>'']; }
         if (!$customer) throw new ValidationException('Akun konsumen tidak ditemukan.');
         $schedule=Bookings::fromForm($d);
-        $save=function() use($customer,$key,$fields,$schedule) {
+        $save=function() use($customer,$key,$fields,$schedule,$actor) {
             // Lock pemilik juga menserialisasi retry token pengiriman untuk konsumen yang sama.
             $owner=Database::one('SELECT id,deleted_at FROM customers WHERE id=? FOR UPDATE',[$customer['id']]);
             if (!$owner || $owner['deleted_at']!==null) throw new ValidationException('Konsumen tidak aktif.');
@@ -257,7 +257,9 @@ final class Orders {
             $invoice='INV-'.str_replace('-','',$date).'-'.str_pad((string)$number,3,'0',STR_PAD_LEFT);
             $values=['customer_id'=>$customer['id'],'invoice_number'=>$invoice,'issued_on'=>$date,'submission_key'=>$key,'scheduled_at'=>$schedule]+$fields;
             Database::query('INSERT INTO service_orders('.implode(',',array_keys($values)).') VALUES ('.implode(',',array_fill(0,count($values),'?')).')',array_values($values));
-            return Database::id();
+            $orderId=Database::id();
+            if ($actor['role']==='customer') OrderEmail::enqueue($orderId);
+            return $orderId;
         };
         return $schedule===null?Database::tx($save):Bookings::transaction($save);
     }

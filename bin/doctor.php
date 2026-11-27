@@ -17,5 +17,8 @@ try {
     Database::one('SELECT part_type FROM spare_parts LIMIT 1'); echo 'Sparepart type schema OK'.PHP_EOL;
     Database::one('SELECT scheduled_at FROM service_orders LIMIT 1');
     Database::one('SELECT description FROM spare_parts LIMIT 1'); echo 'Booking and sparepart description schema OK'.PHP_EOL;
+    Database::one('SELECT recipient_email FROM email_notification_settings LIMIT 1');
+    Database::one('SELECT sent_at,next_attempt_at,attempts FROM order_email_notifications LIMIT 1');
+    echo 'Order email notification schema OK'.PHP_EOL;
 }catch(Throwable $e){$ok=false;echo 'DB FAIL: periksa konfigurasi dan jalankan migrasi.'.PHP_EOL;}
 echo 'Timezone '.date_default_timezone_get().PHP_EOL;exit($ok?0:1);

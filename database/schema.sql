@@ -126,4 +126,17 @@ CREATE TABLE IF NOT EXISTS login_limits (
  attempts INT UNSIGNED NOT NULL DEFAULT 0,
  window_started DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS email_notification_settings (
+ id TINYINT UNSIGNED PRIMARY KEY,
+ recipient_email VARCHAR(254) NULL,
+ CONSTRAINT chk_email_notification_settings CHECK (id = 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS order_email_notifications (
+ service_order_id BIGINT UNSIGNED PRIMARY KEY,
+ sent_at DATETIME NULL,
+ next_attempt_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ attempts INT UNSIGNED NOT NULL DEFAULT 0,
+ KEY ix_order_email_pending(sent_at,next_attempt_at,service_order_id),
+ FOREIGN KEY (service_order_id) REFERENCES service_orders(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT IGNORE INTO schema_migrations(version) VALUES (1);
