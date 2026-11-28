@@ -20,7 +20,7 @@ try {
     Database::one('SELECT recipient_email FROM email_notification_settings LIMIT 1');
     Database::one('SELECT sent_at,next_attempt_at,attempts FROM order_email_notifications LIMIT 1');
     echo 'Order email notification schema OK'.PHP_EOL;
-    Database::one('SELECT unit_purchase_price FROM service_order_parts LIMIT 1');
-    echo 'Service part purchase price schema OK'.PHP_EOL;
+    Database::one('SELECT unit_sale_price FROM service_order_parts LIMIT 1');
+    echo 'Service part sale price schema OK'.PHP_EOL;
 }catch(Throwable $e){$ok=false;echo 'DB FAIL: periksa konfigurasi dan jalankan migrasi.'.PHP_EOL;}
 echo 'Timezone '.date_default_timezone_get().PHP_EOL;exit($ok?0:1);

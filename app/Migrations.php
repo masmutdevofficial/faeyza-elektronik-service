@@ -37,6 +37,12 @@ final class Migrations {
                 Database::connection()->query(file_get_contents(ROOT.'/database/migrations/007_backfill_purchase_price.sql'));
                 Database::query('INSERT INTO schema_migrations(version) VALUES (?)',[7]);
             }
+            $unitSalePrice=Database::one('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',['service_order_parts','unit_sale_price']);
+            if (!$unitSalePrice) Database::connection()->query(file_get_contents(ROOT.'/database/migrations/008_service_part_sale_price.sql'));
+            if (!Database::one('SELECT version FROM schema_migrations WHERE version=?',[8])) {
+                Database::connection()->query(file_get_contents(ROOT.'/database/migrations/008_backfill_sale_price.sql'));
+                Database::query('INSERT INTO schema_migrations(version) VALUES (?)',[8]);
+            }
         } finally { Database::query('SELECT RELEASE_LOCK(?)',[$lock]); }
     }
 }

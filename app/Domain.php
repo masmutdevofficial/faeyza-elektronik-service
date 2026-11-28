@@ -344,8 +344,8 @@ final class Orders {
         Auth::admin($actor);
         return Database::all("WITH priced AS (
             SELECT s.id,s.completed_date,s.total_cost,
-                COALESCE(SUM(p.quantity*p.unit_purchase_price),0) AS spare_cost,
-                SUM(CASE WHEN p.quantity>0 AND p.unit_purchase_price IS NULL THEN 1 ELSE 0 END) AS missing_prices
+                COALESCE(SUM(p.quantity*p.unit_sale_price),0) AS sparepart_sales,
+                SUM(CASE WHEN p.quantity>0 AND p.unit_sale_price IS NULL THEN 1 ELSE 0 END) AS missing_prices
             FROM service_orders s
             LEFT JOIN service_order_parts p ON p.service_order_id=s.id AND p.quantity>0
             WHERE s.status IN ('Selesai','Sudah Diambil') AND s.total_cost IS NOT NULL
@@ -354,13 +354,13 @@ final class Orders {
         ), monthly AS (
             SELECT DATE_FORMAT(completed_date,'%Y-%m') AS revenue_month,
                 COUNT(*) AS services,
-                SUM(CASE WHEN missing_prices=0 THEN total_cost-spare_cost END) AS amount,
-                SUM(CASE WHEN missing_prices=0 THEN spare_cost ELSE 0 END) AS spare_cost,
+                SUM(CASE WHEN missing_prices=0 THEN total_cost-sparepart_sales END) AS amount,
+                SUM(CASE WHEN missing_prices=0 THEN sparepart_sales ELSE 0 END) AS sparepart_sales,
                 SUM(missing_prices>0) AS pending
             FROM priced GROUP BY revenue_month
         )
         SELECT monthly.*,SUM(services) OVER () AS total_services,SUM(amount) OVER () AS total_amount,
-            SUM(spare_cost) OVER () AS total_spare_cost,SUM(pending) OVER () AS total_pending
+            SUM(sparepart_sales) OVER () AS total_sparepart_sales,SUM(pending) OVER () AS total_pending
         FROM monthly ORDER BY revenue_month",[$from,$to]);
     }
     public static function listing(array $actor,string $query='',?string $status=null,int $page=1,bool $includeArchived=false): array {
@@ -424,8 +424,8 @@ final class Inventory {
                 Database::tx(function() use($fields,$description,$id,$rev) {
                     $s=Database::query('UPDATE spare_parts SET sku=?,name=?,part_type=COALESCE(?,part_type),minimum_stock=?,unit=?,purchase_price=?,sale_price=?,description=COALESCE(?,description),revision=revision+1 WHERE id=? AND revision=? AND deleted_at IS NULL',[...array_values($fields),$description,$id,$rev]);
                     if (!$s->affected_rows) throw new ValidationException('Data sparepart berubah atau tidak ditemukan. Muat ulang halaman.');
-                    if ($fields['purchase_price']!==null) {
-                        Database::query('UPDATE service_order_parts SET unit_purchase_price=? WHERE spare_part_id=? AND quantity>0 AND unit_purchase_price IS NULL',[$fields['purchase_price'],$id]);
+                    if ($fields['sale_price']!==null) {
+                        Database::query('UPDATE service_order_parts SET unit_sale_price=? WHERE spare_part_id=? AND quantity>0 AND unit_sale_price IS NULL',[$fields['sale_price'],$id]);
                     }
                 });
                 return $id;
@@ -506,9 +506,9 @@ final class Inventory {
         if (!$delta) return;
         if ($balance<0) throw new ValidationException('Stok tidak cukup. Tersedia '.$part['stock'].' '.$part['unit'].'.');
         if ($balance>1000000000) throw new ValidationException('Stok melampaui batas.');
-        $unitPrice=$old>0?($usage['unit_purchase_price']??$part['purchase_price']):$part['purchase_price'];
-        Database::query('INSERT INTO service_order_parts(service_order_id,spare_part_id,quantity,unit_purchase_price)
-            VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE quantity=?,unit_purchase_price=?',[$orderId,$partId,$quantity,$unitPrice,$quantity,$unitPrice]);
+        $unitPrice=$old>0?($usage['unit_sale_price']??$part['sale_price']):$part['sale_price'];
+        Database::query('INSERT INTO service_order_parts(service_order_id,spare_part_id,quantity,unit_sale_price)
+            VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE quantity=?,unit_sale_price=?',[$orderId,$partId,$quantity,$unitPrice,$quantity,$unitPrice]);
         Database::query('UPDATE spare_parts SET stock=?,revision=revision+1 WHERE id=?',[$balance,$partId]);
         Database::query('INSERT INTO stock_movements(spare_part_id,service_order_id,actor_id,delta,balance_after,reason,operation_key) VALUES (?,?,?,?,?,?,?)',[$partId,$orderId,$actor['id'],$delta,$balance,$reason.' ('.$old.' → '.$quantity.')',token()]);
     }

@@ -8,10 +8,10 @@
     </form>
     <?php if(!$error): ?>
     <div class="cost-block">
-        <span>Pendapatan setelah biaya sparepart</span>
+        <span>Pendapatan servis setelah potongan sparepart</span>
         <strong data-testid="revenue-total"><?=e(money($revenue?$revenue[0]['total_amount']:'0'))?></strong>
-        <small><?=e($revenue[0]['total_services']??0)?> servis dengan biaya tercatat · Biaya sparepart <?=e(money($revenue[0]['total_spare_cost']??'0'))?></small>
-        <?php if(!empty($revenue[0]['total_pending'])): ?><p><?=e($revenue[0]['total_pending'])?> servis belum dihitung karena harga beli sparepart belum lengkap.</p><?php endif; ?>
+        <small><?=e($revenue[0]['total_services']??0)?> servis dengan biaya tercatat · Potongan harga jual sparepart <?=e(money($revenue[0]['total_sparepart_sales']??'0'))?></small>
+        <?php if(!empty($revenue[0]['total_pending'])): ?><p><?=e($revenue[0]['total_pending'])?> servis belum dihitung karena harga jual sparepart belum lengkap.</p><?php endif; ?>
     </div>
     <?php endif; ?>
 </section>

@@ -10,7 +10,7 @@ Deployment Docker/Coolify: lihat [DEPLOYMENT.md](DEPLOYMENT.md). Database produk
 
 **Notifikasi pesanan ke email admin** memakai migrasi v6. Ikuti [panduan SMTP, migrasi, dan jadwal pengiriman](docs/NOTIFIKASI-EMAIL.md) sebelum memperbarui instalasi yang sudah berjalan.
 
-Perhitungan pendapatan setelah biaya sparepart dan arsip stok memakai [migrasi v7 dan panduan hosting](docs/PENDAPATAN-DAN-ARSIP-STOK.md).
+Perhitungan pendapatan berdasarkan potongan harga jual sparepart memakai [migrasi v8 dan panduan hosting](docs/PENDAPATAN-DAN-ARSIP-STOK.md).
 
 Tanda tangan bengkel diatur per pesanan melalui **Edit servis → Pengerjaan & biaya**. Toggle muncul untuk status **Selesai / Sudah Diambil**, default aktif. Simpan perubahan untuk menerapkannya pada invoice dan cetak. Gambar asli disimpan privat di `config/assets/faeyza-ttd.png`; konfigurasi berada pada `invoice_signature` di branding.php. File tidak disajikan langsung melalui URL publik.
 

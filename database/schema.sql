@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS service_order_parts (
  spare_part_id BIGINT UNSIGNED NOT NULL,
  quantity INT NOT NULL DEFAULT 0,
  unit_purchase_price DECIMAL(14,2) NULL,
+ unit_sale_price DECIMAL(14,2) NULL,
  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  UNIQUE KEY uq_allocation(service_order_id,spare_part_id),
  FOREIGN KEY (service_order_id) REFERENCES service_orders(id),

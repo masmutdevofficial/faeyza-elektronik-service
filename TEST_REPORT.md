@@ -508,3 +508,9 @@ Bukti visual summary-stock-adjustment-mobile.jpg diperiksa: label stok habis, fo
 - `php tests/run.php --reset-test` pada `faeyza_test` menghasilkan 625 PASS, 0 FAIL, 0 BLOCKED. Cakupan baru mencakup tautan profil pada daftar servis, agenda, detail dan invoice serta pembatasan profil untuk admin.
 - Chrome headless pada 375 px memverifikasi tombol Kembali mempertahankan filter servis dan tanggal agenda, tujuan cadangan untuk halaman yang dibuka langsung, serta tautan invoice tanpa JavaScript.
 - `tests/print.ps1` mencatat 42 PASS. PHP lint 74 file, syntax check JavaScript, dan pemeriksaan diff lulus. Perubahan navigasi memakai relasi konsumen yang sudah tersedia.
+
+## Potongan pendapatan berdasarkan harga jual sparepart
+
+- `php bin/migrate.php --only-db=faeyza_test` dan `php bin/doctor.php` lulus di MariaDB lokal. Database development dicadangkan lalu dimigrasikan ke v8 dan lulus pemeriksaan skema.
+- `php tests/run.php --reset-test` menghasilkan 627 PASS, 0 FAIL, 0 BLOCKED. Harga beli dan harga jual berbeda pada fixture. Uji memverifikasi jumlah potongan, perubahan kuantitas, harga jual kosong dan pengisiannya, serta migrasi pemakaian lama yang mempertahankan histori harga beli.
+- Chrome headless 375 px memverifikasi laporan pendapatan, invoice, dan isi ulang stok. Ekstraksi PDF memastikan tagihan pelanggan tetap utuh. Lint PHP dan pemeriksaan diff lulus.
