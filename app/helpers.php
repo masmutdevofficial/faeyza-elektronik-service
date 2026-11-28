@@ -21,6 +21,13 @@ function app_base(): string {
     return rtrim(str_replace('\\','/',$directory),'/.').'/';
 }
 function url(string $page = 'dashboard', array $params = []): string { return app_base().($page==='admin-login'?'admin/':'index.php?'.http_build_query(['page'=>$page]+$params)); }
+function page_back(?string $fallback,string $class='text-link page-back'): string {
+    $target=$fallback===null?' aria-disabled="true"':' href="'.e($fallback).'"';
+    return '<a class="'.e($class).'" data-page-back data-app-base="'.e(app_base()).'"'.$target.'>'.mdi('arrow-left').' Kembali</a>';
+}
+function customer_profile_name(array $order): string {
+    return '<a class="customer-profile-link" href="'.e(url('customer',['id'=>$order['customer_id']])).'">'.e($order['customer_name']).'</a>';
+}
 function redirect(string $page, array $params = []): never { header('Location: '.url($page,$params), true, 303); exit; }
 function csrf(): string { return '<input type="hidden" name="csrf" value="'.e($_SESSION['csrf']).'">'; }
 function token(): string { return bin2hex(random_bytes(32)); }

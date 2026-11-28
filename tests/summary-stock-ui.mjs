@@ -37,7 +37,7 @@ try {
   check('31 histori memuat alasan koreksi dan delta minus',await page.locator('tbody').innerText().then(text=>text.includes('Barang rusak saat hitung fisik')&&text.includes('−1')||text.includes('Barang rusak saat hitung fisik')&&text.includes('-1')));
   const historyCount=await page.locator('tbody tr').count();await page.reload();check('31 refresh tidak mengulang koreksi',await balance()===1&&await page.locator('tbody tr').count()===historyCount);
   await correct(0,'Koreksi seluruh stok habis');check('31 UI dapat menyimpan stok habis nol',await balance()===0&&await page.getByText('Stok habis',{exact:true}).isVisible());
-  await goto('parts&q=ADJUST-QA');check('31 daftar menampilkan stok habis',await page.locator('tbody').innerText().then(text=>text.includes('0 pcs')&&text.includes('Stok habis')));
+  await goto('parts&archived=1&q=ADJUST-QA');check('31 arsip menampilkan stok habis',await page.locator('tbody').innerText().then(text=>text.includes('0 pcs')&&text.includes('Stok habis')));
   await goto('part-edit&id='+fix.part);check('31 edit sparepart menyediakan tautan koreksi stok',await page.getByRole('link',{name:'Sesuaikan stok',exact:true}).isVisible());
   await page.getByRole('link',{name:'Sesuaikan stok',exact:true}).click();await page.waitForURL(base+'index.php?page=part&id='+fix.part+'#stock-adjustment');
   check('31 tautan edit mengarah ke form penyesuaian',await page.locator('#stock-adjustment').isVisible());
@@ -84,7 +84,7 @@ try {
       if(width===375 && ['service-new&booking=1','revenue&from='+bookingFixture.revenue_date+'&to='+bookingFixture.revenue_date].includes(route))await save('booking-'+route.split('&')[0]+'-mobile.jpg');
     }
   }
-  const share=page.getByRole('link',{name:'Bagikan via WhatsApp',exact:true});
+  const share=page.getByRole('link',{name:'Ringkasan WhatsApp',exact:true});
   check('36 tautan WhatsApp invoice menyiapkan draf berisi rincian booking',await share.isVisible()&&new URL(await share.getAttribute('href')).searchParams.get('text').includes('Jadwal booking:'));
   await page.emulateMedia({media:'print'});check('36 tindakan bagikan tidak ikut tercetak',await share.isHidden());await page.emulateMedia({media:'screen'});
   await goto('contact');

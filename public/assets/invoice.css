@@ -9,6 +9,7 @@ body.invoice-body{margin:0;background:#edf0f3;color:var(--nota-ink);font:12px Ar
 .button.secondary{background:#fff;border-color:#cdd7df;color:#24465c}
 .button.danger-outline{background:#fff;border-color:#e7c5ca;color:#ad243a}
 .button:focus-visible{outline:3px solid #8cbfff;outline-offset:3px}
+.customer-profile-link{color:#13568d;text-decoration:underline;text-underline-offset:3px}
 .button[hidden]{display:none}
 .button:disabled{cursor:wait;opacity:.65}
 [data-invoice-share-status]{margin:0}

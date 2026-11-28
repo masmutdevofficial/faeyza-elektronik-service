@@ -13,7 +13,7 @@ final class InvoicePdf
         return preg_replace('/[^A-Za-z0-9-]/', '_', $order['invoice_number']).'.pdf';
     }
 
-    public static function make(array $order): string
+    public static function make(array $order,array $invoiceParts=[]): string
     {
         require_once ROOT.'/vendor/autoload.php';
 

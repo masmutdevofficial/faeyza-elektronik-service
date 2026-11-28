@@ -1,4 +1,4 @@
-<?php $register=$page==='register'; $adminLogin=$page==='admin-login'; $title=$register?'Daftar':($adminLogin?'Masuk admin':'Masuk'); require ROOT.'/views/header.php'; ?>
+<?php $register=$page==='register'; $adminLogin=$page==='admin-login'; $title=$register?'Daftar':($adminLogin?'Masuk admin':'Masuk'); if($register||$adminLogin) $backHref=url('login'); require ROOT.'/views/header.php'; ?>
 <section class="auth-card"><a class="brand brand-with-logo" href="<?=e(url($adminLogin?'admin-login':'login'))?>"><?php if(brand()['logo']): ?><img src="<?=e(brand()['logo'])?>" alt="<?=e(brand()['name'])?>"><?php else: ?><?=e(brand()['name'])?><?php endif; ?></a><h1><?=$register?'Daftar akun':e($title)?></h1><form method="post" action="<?=e(url($page))?>" class="form-stack">
 <?=csrf()?><?php if($register): input_field('name','Nama lengkap',$data,'text',true,'maxlength="150" autocomplete="name"'); textarea_field('address','Alamat',$data,true); endif; ?>
 <?php input_field('phone','Nomor HP / WhatsApp',$data,'tel',true,'maxlength="25" inputmode="tel" autocomplete="tel" placeholder="08…"'); ?>

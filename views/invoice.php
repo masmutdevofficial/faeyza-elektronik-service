@@ -31,15 +31,17 @@ if (!$pdfLayout) {
     <?php if ($pdfLayout): ?>
     <style><?php readfile(ROOT.'/views/invoice-pdf.css'); ?></style>
     <?php else: ?>
-    <link rel="stylesheet" href="assets/invoice.css?v=7">
+    <link rel="stylesheet" href="assets/invoice.css?v=8">
     <link rel="stylesheet" href="assets/print.css">
     <script src="assets/invoice-print.js?v=1" defer></script>
+    <script src="assets/page-back.js?v=1" defer></script>
     <?php if (!empty($pdfAvailable)): ?><script src="assets/invoice-share.js?v=1" defer></script><?php endif; ?>
     <?php endif; ?>
 </head>
 <body class="invoice-body">
 <?php if (!$pdfLayout): ?>
 <div class="print-toolbar">
+    <?=page_back(url('order',['id'=>$order['id']]),'button secondary')?>
     <a class="button secondary" href="<?=e(url('order',['id'=>$order['id']]))?>"><?=mdi('arrow-left')?> Detail servis</a>
     <span>Nota service / Invoice · A4</span>
     <button type="button" class="button" data-print><?=mdi('printer-outline')?> Cetak invoice</button>
@@ -48,7 +50,10 @@ if (!$pdfLayout) {
         <button type="button" class="button secondary" data-invoice-share hidden>Bagikan PDF</button>
     <?php endif; ?>
     <a class="button secondary" href="<?=e($shareUrl)?>" target="_blank" rel="noopener noreferrer">Ringkasan WhatsApp</a>
-    <?php if($isAdmin): ?><a class="button danger-outline" href="<?=e(url('invoice-delete',['id'=>$order['id']]))?>"><?=mdi('delete-outline')?> Hapus invoice</a><?php endif; ?>
+    <?php if($isAdmin): ?>
+        <a class="button secondary" href="<?=e(url('order',['id'=>$order['id']]))?>#service-parts">Kelola sparepart</a>
+        <a class="button danger-outline" href="<?=e(url('invoice-delete',['id'=>$order['id']]))?>"><?=mdi('delete-outline')?> Hapus invoice</a>
+    <?php endif; ?>
     <details class="print-help" data-print-help><summary>Cetak lewat menu browser</summary><p>Di HP: menu ⋮ → Bagikan → Cetak. Di komputer: Ctrl+P atau ⌘+P.</p></details>
     <p class="print-help" data-invoice-share-status role="status" hidden></p>
 </div>
@@ -79,7 +84,7 @@ if (!$pdfLayout) {
         <thead><tr><th scope="col">Data Konsumen</th><th scope="col">Data Perangkat</th><th scope="col">Kelengkapan</th></tr></thead>
         <tbody><tr>
             <td data-heading="Data Konsumen">
-                <p><span>Nama</span> : <?=e($order['customer_name'])?></p>
+                <p><span>Nama</span> : <?=$isAdmin&&!$pdfLayout?customer_profile_name($order):e($order['customer_name'])?></p>
                 <?php if (!$extendedAddress): ?><p><span>Alamat</span> : <?=nl2br(e($order['address']))?></p><?php endif; ?>
                 <p class="nota-contact-phone"><span>No HP</span> : <?=e($order['contact_phone'])?></p>
             </td>
@@ -120,6 +125,12 @@ if (!$pdfLayout) {
         </tr></tbody>
     </table>
     <?php if ($extendedComplaint): ?><section class="nota-notes"><p><strong>Kerusakan :</strong> <?=nl2br(e($order['complaint']))?></p></section><?php endif; ?>
+    <?php if(!empty($invoiceParts)): ?>
+    <section class="nota-notes" aria-label="Sparepart yang digunakan">
+        <p><strong>Sparepart yang digunakan</strong></p>
+        <?php foreach($invoiceParts as $part): ?><p><?=e($part['name'])?> · <?=e($part['quantity'].' '.$part['unit'])?></p><?php endforeach; ?>
+    </section>
+    <?php endif; ?>
     <section class="nota-notes" aria-label="Catatan servis">
         <p><strong>Catatan :</strong> <?=nl2br(e($order['notes']?:'-'))?></p>
         <?php if($order['technician_notes']!==''): ?><p><strong>Teknisi :</strong> <?=nl2br(e($order['technician_notes']))?></p><?php endif; ?>

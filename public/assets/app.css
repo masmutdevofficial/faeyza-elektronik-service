@@ -136,3 +136,8 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
 .revenue-table :is(th,td):not(:first-child){text-align:right}
 .revenue-table td:last-child{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media(max-width:600px){.revenue-table :is(th,td){padding:12px}}
+.page-navigation{margin-bottom:8px}
+.auth-layout>.page-navigation{width:100%;max-width:420px}
+.page-back{display:inline-flex;align-items:center;gap:7px;min-height:40px}
+.page-back[aria-disabled="true"]{color:var(--muted)}
+.customer-profile-link{color:var(--primary);text-decoration:underline;text-underline-offset:3px}

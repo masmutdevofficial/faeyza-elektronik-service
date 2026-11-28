@@ -6,6 +6,8 @@ Di panel admin, buka **Akun → Notifikasi pesanan** dan simpan alamat **Email p
 
 Terapkan **migrasi v6 sebelum mengaktifkan kode baru**. Gunakan akun migrasi pada database Faeyza dengan izin CREATE, ALTER, REFERENCES, SELECT, dan INSERT sesuai versi saat ini. Sesuaikan target dengan `DB_NAME`.
 
+Untuk versi yang sudah memuat laporan pendapatan bersih, ikuti [migrasi v7](PENDAPATAN-DAN-ARSIP-STOK.md). Perintah CLI di bawah menerapkan versi terbaru yang tersedia pada source.
+
 ```console
 php bin/migrate.php --only-db=faeyza_service
 php bin/doctor.php

@@ -1,4 +1,4 @@
-<?php $title='Hapus invoice'; require ROOT.'/views/header.php'; ?>
+<?php $title='Hapus invoice'; $backHref=url('invoice',['id'=>$order['id']]); require ROOT.'/views/header.php'; ?>
 <div class="page-heading"><h1>Hapus invoice</h1><a class="text-link" href="<?=e(url('invoice',['id'=>$order['id']]))?>"><?=mdi('arrow-left')?> Batal</a></div>
 <form method="post" class="panel form-panel narrow-form"><?=csrf()?>
 <input type="hidden" name="revision" value="<?=e($order['revision'])?>">

@@ -1,4 +1,4 @@
-<?php $title='Batalkan booking'; require ROOT.'/views/header.php'; ?>
+<?php $title='Batalkan booking'; $backHref=url('order',['id'=>$order['id']]); require ROOT.'/views/header.php'; ?>
 <div class="page-heading"><h1><?=e($title)?></h1><a class="text-link" href="<?=e(url('order',['id'=>$order['id']]))?>"><?=mdi('arrow-left')?> Detail servis</a></div>
 <section class="panel form-panel narrow-form">
     <h2><?=e($order['invoice_number'])?></h2>

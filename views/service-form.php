@@ -1,11 +1,13 @@
 <?php
-$admin=$user['role']==='admin'; $title=$editing?'Edit servis':(!empty($bookingRequested)?'Booking servis':'Servis baru'); require ROOT.'/views/header.php';
+$admin=$user['role']==='admin'; $title=$editing?'Edit servis':(!empty($bookingRequested)?'Booking servis':'Servis baru');
 $contactOpen=$admin || !empty($error) || empty($data['customer_name']) || empty($data['address']) || empty($data['contact_phone']);
 $adminNew=$admin&&!$editing;
 $contextLocked=$adminNew&&!empty($lockedCustomer);
+$backHref=$editing?url('order',['id'=>$id]):($contextLocked?url('customer',['id'=>$lockedCustomer['id']]):url($admin&&$bookingRequested?'bookings':'dashboard'));
 $optionalOpen=$editing || !empty($error) || !empty($data['serial_number']) || !empty($data['notes']) || !empty($data['accessories']);
+require ROOT.'/views/header.php';
 ?>
-<div class="page-heading"><h1><?=e($title)?></h1><a class="text-link" href="<?=e(url($editing?'order':($contextLocked?'customer':'dashboard'),$editing?['id'=>$id]:($contextLocked?['id'=>$lockedCustomer['id']]:[])))?>"><?=mdi('arrow-left')?> Kembali</a></div>
+<div class="page-heading"><h1><?=e($title)?></h1></div>
 <form method="post" class="service-form"><?=csrf()?><input type="hidden" name="submission_key" value="<?=e($data['submission_key']??'')?>"><?php if($editing): ?><input type="hidden" name="revision" value="<?=e($data['revision']??'')?>"><?php endif; ?>
 <?php if($contextLocked): ?><input type="hidden" name="customer_id" value="<?=e($lockedCustomer['id'])?>" data-customer-locked><?php endif; ?>
 <?php $showBooking=!empty($bookingRequested)||!empty($data['booking_date'])||!empty($data['booking_time']); ?>

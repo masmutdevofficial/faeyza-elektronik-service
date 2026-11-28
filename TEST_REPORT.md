@@ -494,3 +494,17 @@ Bukti visual summary-stock-adjustment-mobile.jpg diperiksa: label stok habis, fo
 - `php tests/run.php --reset-test` menghasilkan 599 PASS, 0 FAIL, 0 BLOCKED. Uji mencakup pengaturan penerima admin, penolakan akses pelanggan dan CSRF, antrean pesanan biasa dan booking, pencegahan duplikasi, penonaktifan, serta penghapusan antrean bersama invoice.
 - `python tests/order-email-smtp.py /path/to/php` berhasil mengirim dua email ke relay loopback. STARTTLS dan SMTPS diuji dengan autentikasi serta verifikasi sertifikat. Pengujian juga gagal-kirim sementara, menjadwalkan ulang, dan memastikan email yang diterima relay tidak dikirim lagi pada proses berikutnya. Percobaan awal gagal membaca jalur sertifikat sementara Windows. Setelah jalur PHP dikutip, pengujian lulus.
 - Chrome headless 375 px berhasil menyimpan email di menu Akun. Lint 72 file PHP, audit Composer tanpa advisory, pemeriksaan YAML konfigurasi, dan pemeriksaan diff lulus. Image Docker dan pengiriman ke kotak masuk hosting belum diuji pada pembaruan ini.
+
+## Invoice sparepart, pendapatan bersih, dan arsip stok
+
+- Database development lokal ditemukan belum memiliki beberapa kolom sejak v4 dan v5 serta tabel v6. Backup privat dibuat sebelum migrasi ke v7. `php bin/doctor.php` lulus di development dan database uji. Migrasi dapat dijalankan ulang.
+- Pada skema terbaru sebelum pembaruan ini, penambahan sparepart mengembalikan HTTP 303 dan invoice HTML/PDF dapat dibuka. Penyebab insiden dari hosting belum diperoleh. Simulasi kolom yang belum dimigrasikan pada `faeyza_test` sesudah perbaikan mengembalikan HTTP 422 dengan pesan yang bisa ditindaklanjuti serta stok dan jumlah alokasi tetap sama.
+- `php tests/run.php --reset-test` dua kali lulus dengan 611 PASS, 0 FAIL, 0 BLOCKED. Termasuk alokasi lewat HTTP, arsip otomatis, isi ulang, tagihan invoice, harga beli tersimpan, pendapatan per bulan, biaya belum lengkap, dan pendapatan negatif.
+- Chrome headless lulus alur kelola sparepart dari invoice, tagihan pelanggan, pendapatan bersih, dan isi ulang dari arsip pada viewport 375 px. Regresi bisnis 124 dan dialog 29 lulus. Regresi filter/cetak 21 lulus setelah mengganti selektor bantuan cetak lama yang mencocokkan dua elemen. Selektor tautan WhatsApp pada suite juga disesuaikan dengan label yang sudah dipakai aplikasi.
+- `tests/print.ps1` mencatat 42 PASS. Pemeriksaan PDF unduhan tambahan memverifikasi satu halaman A4, data sparepart, dan tagihan tanpa harga beli internal. PHP lint 73 file dan pemeriksaan diff lulus.
+
+## Tautan profil konsumen dan tombol kembali
+
+- `php tests/run.php --reset-test` pada `faeyza_test` menghasilkan 625 PASS, 0 FAIL, 0 BLOCKED. Cakupan baru mencakup tautan profil pada daftar servis, agenda, detail dan invoice serta pembatasan profil untuk admin.
+- Chrome headless pada 375 px memverifikasi tombol Kembali mempertahankan filter servis dan tanggal agenda, tujuan cadangan untuk halaman yang dibuka langsung, serta tautan invoice tanpa JavaScript.
+- `tests/print.ps1` mencatat 42 PASS. PHP lint 74 file, syntax check JavaScript, dan pemeriksaan diff lulus. Perubahan navigasi memakai relasi konsumen yang sudah tersedia.

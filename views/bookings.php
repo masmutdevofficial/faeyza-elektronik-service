@@ -13,7 +13,7 @@
     <?php foreach($bookings as $booking): ?><tr>
         <td><time datetime="<?=e(str_replace(' ','T',$booking['scheduled_at']).'+07:00')?>"><?=e(booking_label($booking['scheduled_at']))?></time></td>
         <td><a class="table-primary" href="<?=e(url('order',['id'=>$booking['id']]))?>"><?=e($booking['invoice_number'])?></a><small><?=e($booking['item_name'].' '.$booking['model'])?></small><?php if(Orders::canCancelBooking($booking,$user)): ?><a class="status-action" href="<?=e(url('booking-cancel',['id'=>$booking['id']]))?>" aria-label="<?=e('Batalkan booking '.$booking['invoice_number'])?>">Batalkan booking</a><?php endif; ?></td>
-        <td><strong><?=e($booking['customer_name'])?></strong><small><?php $contactPhone=$booking['contact_phone']; require ROOT.'/views/contact-actions.php'; ?></small></td>
+        <td><strong><?=customer_profile_name($booking)?></strong><small><?php $contactPhone=$booking['contact_phone']; require ROOT.'/views/contact-actions.php'; ?></small></td>
         <td><?=e($booking['location'])?><?php if($booking['location']==='Home Service'): ?><small class="wrap-cell"><?=e($booking['address'])?></small><?php endif; ?></td>
         <td><div class="status-cell"><?=badge($booking['status'])?><?=status_action($booking,true)?></div></td>
     </tr><?php endforeach; ?>

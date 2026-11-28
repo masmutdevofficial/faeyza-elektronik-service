@@ -1,4 +1,4 @@
-<?php $recordLabel=$label; $title='Hapus '.$recordLabel; require ROOT.'/views/header.php'; ?>
+<?php $recordLabel=$label; $title='Hapus '.$recordLabel; $backHref=url($kind,['id'=>$record['id']]); require ROOT.'/views/header.php'; ?>
 <div class="page-heading"><h1><?=e(ucfirst($title))?></h1><a class="text-link" href="<?=e(url($kind,['id'=>$record['id']]))?>"><?=mdi('arrow-left')?> Batal</a></div>
 <form method="post" class="panel form-panel narrow-form"><?=csrf()?>
 <h2><?=e($record['name'])?></h2>

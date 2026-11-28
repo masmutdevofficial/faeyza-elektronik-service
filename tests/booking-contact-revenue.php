@@ -122,11 +122,11 @@ foreach(['Bengkel','Home Service'] as $regularLocation) {
 
 $descriptionPart=Inventory::save(null,partData('DESCRIPTION-QA')+['description'=>'Komponen <uji-cetak>'],$admin);
 check(str_contains($bookingAdmin->request('part','GET',[],['id'=>$descriptionPart])['body'],'Komponen &lt;uji-cetak&gt;'),'36 keterangan sparepart tersimpan dan di-escape');
-$descriptionList=$bookingAdmin->request('parts','GET',[],['q'=>'DESCRIPTION-QA'])['body'];
+$descriptionList=$bookingAdmin->request('parts','GET',[],['q'=>'DESCRIPTION-QA','archived'=>'1'])['body'];
 check(str_contains($descriptionList,'KETERANGAN</th><th>MINIMUM')&&str_contains($descriptionList,'Komponen &lt;uji-cetak&gt;</td><td>3</td>'),'37 keterangan sparepart muncul dengan aman tepat sebelum kolom Minimum');
 $descriptionRevision=Database::one('SELECT revision FROM spare_parts WHERE id=?',[$descriptionPart])['revision'];
 Inventory::save($descriptionPart,partData('DESCRIPTION-QA')+['revision'=>$descriptionRevision,'description'=>'Keterangan revisi QA'],$admin);
-check(str_contains($bookingAdmin->request('parts','GET',[],['q'=>'Keterangan revisi QA'])['body'],'Keterangan revisi QA</td><td>3</td>'),'36 keterangan sparepart yang diedit dapat dicari dan tampil di tabel');
+check(str_contains($bookingAdmin->request('parts','GET',[],['q'=>'Keterangan revisi QA','archived'=>'1'])['body'],'Keterangan revisi QA</td><td>3</td>'),'36 keterangan sparepart yang diedit dapat dicari dan tampil di tabel');
 
 $revenueDate='2035-02-10';$revenueOwner=(int)Orders::customer($b)['id'];
 foreach([['Selesai','150000.25'],['Sudah Diambil','25000.50'],['Selesai','0'],['Selesai',null],['Dalam Pengerjaan','80000'],['Dibatalkan','90000']] as [$status,$cost]){

@@ -31,6 +31,12 @@ final class Migrations {
                 Database::connection()->query(file_get_contents(ROOT.'/database/migrations/'.$file));
             }
             Database::query('INSERT IGNORE INTO schema_migrations(version) VALUES (?)',[6]);
+            $unitCost=Database::one('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',['service_order_parts','unit_purchase_price']);
+            if (!$unitCost) Database::connection()->query(file_get_contents(ROOT.'/database/migrations/007_service_part_purchase_price.sql'));
+            if (!Database::one('SELECT version FROM schema_migrations WHERE version=?',[7])) {
+                Database::connection()->query(file_get_contents(ROOT.'/database/migrations/007_backfill_purchase_price.sql'));
+                Database::query('INSERT INTO schema_migrations(version) VALUES (?)',[7]);
+            }
         } finally { Database::query('SELECT RELEASE_LOCK(?)',[$lock]); }
     }
 }

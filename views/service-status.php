@@ -1,4 +1,4 @@
-<?php $title='Ubah status'; require ROOT.'/views/header.php'; ?>
+<?php $title='Ubah status'; $backHref=url($returnTo,$statusBackParams); require ROOT.'/views/header.php'; ?>
 <div class="page-heading"><div><h1>Ubah status</h1><p><?=e($statusOrder['invoice_number'])?></p></div><a class="text-link" href="<?=e(url($returnTo,$statusBackParams))?>">Batal</a></div>
 <form method="post" class="panel form-panel narrow-form status-form" data-status-form data-current-status="<?=e($statusOrder['status'])?>">
 <?php require ROOT.'/views/status-fields.php'; ?>

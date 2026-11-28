@@ -342,11 +342,26 @@ final class Orders {
     }
     public static function revenue(array $actor,string $from,string $to): array {
         Auth::admin($actor);
-        return Database::all("SELECT DATE_FORMAT(completed_date,'%Y-%m') AS revenue_month,
-            COUNT(*) AS services,SUM(total_cost) AS amount,
-            SUM(COUNT(*)) OVER () AS total_services,SUM(SUM(total_cost)) OVER () AS total_amount
-            FROM service_orders WHERE status IN ('Selesai','Sudah Diambil') AND total_cost IS NOT NULL
-            AND completed_date BETWEEN ? AND ? GROUP BY revenue_month ORDER BY revenue_month",[$from,$to]);
+        return Database::all("WITH priced AS (
+            SELECT s.id,s.completed_date,s.total_cost,
+                COALESCE(SUM(p.quantity*p.unit_purchase_price),0) AS spare_cost,
+                SUM(CASE WHEN p.quantity>0 AND p.unit_purchase_price IS NULL THEN 1 ELSE 0 END) AS missing_prices
+            FROM service_orders s
+            LEFT JOIN service_order_parts p ON p.service_order_id=s.id AND p.quantity>0
+            WHERE s.status IN ('Selesai','Sudah Diambil') AND s.total_cost IS NOT NULL
+                AND s.completed_date BETWEEN ? AND ?
+            GROUP BY s.id,s.completed_date,s.total_cost
+        ), monthly AS (
+            SELECT DATE_FORMAT(completed_date,'%Y-%m') AS revenue_month,
+                COUNT(*) AS services,
+                SUM(CASE WHEN missing_prices=0 THEN total_cost-spare_cost END) AS amount,
+                SUM(CASE WHEN missing_prices=0 THEN spare_cost ELSE 0 END) AS spare_cost,
+                SUM(missing_prices>0) AS pending
+            FROM priced GROUP BY revenue_month
+        )
+        SELECT monthly.*,SUM(services) OVER () AS total_services,SUM(amount) OVER () AS total_amount,
+            SUM(spare_cost) OVER () AS total_spare_cost,SUM(pending) OVER () AS total_pending
+        FROM monthly ORDER BY revenue_month",[$from,$to]);
     }
     public static function listing(array $actor,string $query='',?string $status=null,int $page=1,bool $includeArchived=false): array {
         $where=[]; $params=[];
@@ -406,14 +421,22 @@ final class Inventory {
         try {
             if ($id) {
                 $rev=Validate::integer($d['revision']??'',1);
-                $s=Database::query('UPDATE spare_parts SET sku=?,name=?,part_type=COALESCE(?,part_type),minimum_stock=?,unit=?,purchase_price=?,sale_price=?,description=COALESCE(?,description),revision=revision+1 WHERE id=? AND revision=? AND deleted_at IS NULL',[...array_values($fields),$description,$id,$rev]);
-                if (!$s->affected_rows) throw new ValidationException('Data sparepart berubah atau tidak ditemukan. Muat ulang halaman.');
+                Database::tx(function() use($fields,$description,$id,$rev) {
+                    $s=Database::query('UPDATE spare_parts SET sku=?,name=?,part_type=COALESCE(?,part_type),minimum_stock=?,unit=?,purchase_price=?,sale_price=?,description=COALESCE(?,description),revision=revision+1 WHERE id=? AND revision=? AND deleted_at IS NULL',[...array_values($fields),$description,$id,$rev]);
+                    if (!$s->affected_rows) throw new ValidationException('Data sparepart berubah atau tidak ditemukan. Muat ulang halaman.');
+                    if ($fields['purchase_price']!==null) {
+                        Database::query('UPDATE service_order_parts SET unit_purchase_price=? WHERE spare_part_id=? AND quantity>0 AND unit_purchase_price IS NULL',[$fields['purchase_price'],$id]);
+                    }
+                });
                 return $id;
             }
             $fields['part_type']??='';
             Database::query('INSERT INTO spare_parts(sku,name,part_type,minimum_stock,unit,purchase_price,sale_price,description) VALUES (?,?,?,?,?,?,?,?)',[...array_values($fields),$description??'']);
             return Database::id();
-        } catch(mysqli_sql_exception $e) { if ($e->getCode()===1062) throw new ValidationException('SKU sudah digunakan. Gunakan kode unik.'); throw $e; }
+        } catch(mysqli_sql_exception $e) {
+            if ($e->getCode()===1062) throw new ValidationException('SKU sudah digunakan. Gunakan kode unik.');
+            self::stockDatabaseError($e);
+        }
     }
     public static function receive(int $partId,int $quantity,string $reason,string $key,array $actor,?string $partType=null): void {
         Auth::admin($actor); Validate::integer($quantity,1); Validate::key($key); $reason=Validate::text(['reason'=>$reason],'reason',180);
@@ -456,7 +479,7 @@ final class Inventory {
     }
     public static function allocate(int $orderId,int $partId,int $quantity,int $expected,array $actor): void {
         Auth::admin($actor); Validate::integer($quantity); Validate::integer($expected);
-        Database::tx(function() use($orderId,$partId,$quantity,$expected,$actor) {
+        try { Database::tx(function() use($orderId,$partId,$quantity,$expected,$actor) {
             $order=Database::one('SELECT * FROM service_orders WHERE id=? FOR UPDATE',[$orderId]);
             if (!$order) throw new ValidationException('Servis tidak ditemukan.');
             if ($order['status']==='Dibatalkan') throw new ValidationException('Servis dibatalkan. Buka kembali status servis sebelum mengalokasikan sparepart.');
@@ -466,7 +489,12 @@ final class Inventory {
             if ($old===$quantity) return;
             if ($old!==$expected) throw new ValidationException('Alokasi telah berubah. Muat ulang halaman.');
             self::allocateLocked($orderId,$partId,$quantity,$actor,'Penyesuaian penggunaan servis');
-        });
+        }); } catch(mysqli_sql_exception $e) { self::stockDatabaseError($e); }
+    }
+    private static function stockDatabaseError(mysqli_sql_exception $e): never {
+        if (in_array($e->getCode(),[1054,1146],true)) throw new ValidationException('Skema persediaan belum lengkap. Hubungi pengelola untuk menjalankan migrasi database.');
+        if (in_array($e->getCode(),[1142,1143],true)) throw new ValidationException('Izin database untuk menyimpan persediaan belum tersedia. Hubungi pengelola.');
+        throw $e;
     }
     public static function allocateLocked(int $orderId,int $partId,int $quantity,array $actor,string $reason): void {
         // Dipanggil hanya di transaksi setelah row service_orders dikunci.
@@ -478,7 +506,9 @@ final class Inventory {
         if (!$delta) return;
         if ($balance<0) throw new ValidationException('Stok tidak cukup. Tersedia '.$part['stock'].' '.$part['unit'].'.');
         if ($balance>1000000000) throw new ValidationException('Stok melampaui batas.');
-        Database::query('INSERT INTO service_order_parts(service_order_id,spare_part_id,quantity) VALUES (?,?,?) ON DUPLICATE KEY UPDATE quantity=?',[$orderId,$partId,$quantity,$quantity]);
+        $unitPrice=$old>0?($usage['unit_purchase_price']??$part['purchase_price']):$part['purchase_price'];
+        Database::query('INSERT INTO service_order_parts(service_order_id,spare_part_id,quantity,unit_purchase_price)
+            VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE quantity=?,unit_purchase_price=?',[$orderId,$partId,$quantity,$unitPrice,$quantity,$unitPrice]);
         Database::query('UPDATE spare_parts SET stock=?,revision=revision+1 WHERE id=?',[$balance,$partId]);
         Database::query('INSERT INTO stock_movements(spare_part_id,service_order_id,actor_id,delta,balance_after,reason,operation_key) VALUES (?,?,?,?,?,?,?)',[$partId,$orderId,$actor['id'],$delta,$balance,$reason.' ('.$old.' → '.$quantity.')',token()]);
     }

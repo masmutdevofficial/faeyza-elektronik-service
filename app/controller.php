@@ -162,7 +162,7 @@ if ($page==='dashboard') {
     if ($method!=='GET') abort_page(405);
     $stats=Orders::summary($user);
     $customers= $user['role']==='admin' ? Database::one('SELECT COUNT(*) n FROM customers WHERE deleted_at IS NULL')['n'] : null;
-    $low= $user['role']==='admin' ? Database::one('SELECT COUNT(*) n FROM spare_parts WHERE stock<=minimum_stock AND deleted_at IS NULL')['n'] : null;
+    $low= $user['role']==='admin' ? Database::one('SELECT COUNT(*) n FROM spare_parts WHERE stock>0 AND stock<=minimum_stock AND deleted_at IS NULL')['n'] : null;
     $recent=array_slice(Orders::listing($user),0,6);
     render('dashboard',compact('stats','customers','low','recent')); return;
 }
@@ -180,10 +180,11 @@ if (in_array($page,['order','invoice','invoice-pdf','success'],true)) {
     if (in_array($page,['invoice','invoice-pdf'],true)) {
         require ROOT.'/app/InvoicePdf.php';
         $pdfAvailable=InvoicePdf::available();
-        if ($page==='invoice') { render('invoice',compact('order','pdfAvailable')); return; }
+        $invoiceParts=Database::all('SELECT p.name,sop.quantity,p.unit FROM service_order_parts sop JOIN spare_parts p ON p.id=sop.spare_part_id WHERE sop.service_order_id=? AND sop.quantity>0 ORDER BY p.name,p.id',[$id]);
+        if ($page==='invoice') { render('invoice',compact('order','invoiceParts','pdfAvailable')); return; }
         if (!$pdfAvailable) abort_page(503);
         session_write_close();
-        $pdf=InvoicePdf::make($order);
+        $pdf=InvoicePdf::make($order,$invoiceParts);
         $filename=InvoicePdf::filename($order);
         header('Content-Type: application/pdf');
         header('Content-Disposition: attachment; filename="'.$filename.'"');
@@ -193,7 +194,7 @@ if (in_array($page,['order','invoice','invoice-pdf','success'],true)) {
     $parts=[]; $available=[];
     if ($user['role']==='admin') {
         $parts=Database::all('SELECT sop.*,p.name,p.sku,p.unit,p.stock,p.deleted_at FROM service_order_parts sop JOIN spare_parts p ON p.id=sop.spare_part_id WHERE sop.service_order_id=? ORDER BY p.name',[$id]);
-        $available=Database::all('SELECT p.*,COALESCE(sop.quantity,0) allocated FROM spare_parts p LEFT JOIN service_order_parts sop ON sop.spare_part_id=p.id AND sop.service_order_id=? WHERE p.deleted_at IS NULL ORDER BY p.name',[$id]);
+        $available=Database::all('SELECT p.*,COALESCE(sop.quantity,0) allocated FROM spare_parts p LEFT JOIN service_order_parts sop ON sop.spare_part_id=p.id AND sop.service_order_id=? WHERE p.deleted_at IS NULL AND p.stock>0 ORDER BY p.name',[$id]);
     }
     render('order',compact('order','page','parts','available','error')); return;
 }
@@ -265,7 +266,7 @@ if ($page==='service-new' || $page==='service-edit') {
             $error=$e->getMessage(); http_response_code(422);
             if ($editing && ($_POST['action']??'')==='allocate') {
                 $parts=Database::all('SELECT sop.*,p.name,p.sku,p.unit,p.stock,p.deleted_at FROM service_order_parts sop JOIN spare_parts p ON p.id=sop.spare_part_id WHERE sop.service_order_id=?',[$id]);
-                $available=Database::all('SELECT p.*,COALESCE(sop.quantity,0) allocated FROM spare_parts p LEFT JOIN service_order_parts sop ON sop.spare_part_id=p.id AND sop.service_order_id=? WHERE p.deleted_at IS NULL ORDER BY p.name',[$id]);
+                $available=Database::all('SELECT p.*,COALESCE(sop.quantity,0) allocated FROM spare_parts p LEFT JOIN service_order_parts sop ON sop.spare_part_id=p.id AND sop.service_order_id=? WHERE p.deleted_at IS NULL AND p.stock>0 ORDER BY p.name',[$id]);
                 render('order',compact('order','page','parts','available','error')); return;
             }
         }
@@ -319,11 +320,13 @@ if ($page==='parts') {
     if ($method!=='GET') abort_page(405);
     try { $q=Validate::text($_GET,'q',150,false); } catch(ValidationException) { abort_page(400); }
     $p=max(1,min(100000,(int)(is_scalar($_GET['p']??1)?($_GET['p']??1):1)));
-    $low=($_GET['low']??'')==='1';
     $deleted=($_GET['deleted']??'')==='1';
+    $archived=!$deleted && ($_GET['archived']??'')==='1';
+    $low=!$deleted && !$archived && ($_GET['low']??'')==='1';
+    $condition=$deleted?'deleted_at IS NOT NULL':('deleted_at IS NULL AND stock'.($archived?'=0':'>0'));
     $like='%'.$q.'%';
-    $parts=Database::all('SELECT * FROM spare_parts WHERE (sku LIKE ? OR name LIKE ? OR part_type LIKE ? OR description LIKE ?) AND deleted_at IS '.($deleted?'NOT NULL':'NULL').($low?' AND stock<=minimum_stock':'').' ORDER BY id DESC LIMIT 20 OFFSET '.(($p-1)*20),[$like,$like,$like,$like]);
-    render('parts',compact('parts','q','p','low','deleted')); return;
+    $parts=Database::all('SELECT * FROM spare_parts WHERE (sku LIKE ? OR name LIKE ? OR part_type LIKE ? OR description LIKE ?) AND '.$condition.($low?' AND stock<=minimum_stock':'').' ORDER BY id DESC LIMIT 20 OFFSET '.(($p-1)*20),[$like,$like,$like,$like]);
+    render('parts',compact('parts','q','p','low','deleted','archived')); return;
 }
 if (in_array($page,['part','part-new','part-edit'],true)) {
     $editing=$page!=='part-new';
