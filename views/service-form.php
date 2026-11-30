@@ -5,6 +5,7 @@ $adminNew=$admin&&!$editing;
 $contextLocked=$adminNew&&!empty($lockedCustomer);
 $backHref=$editing?url('order',['id'=>$id]):($contextLocked?url('customer',['id'=>$lockedCustomer['id']]):url($admin&&$bookingRequested?'bookings':'dashboard'));
 $optionalOpen=$editing || !empty($error) || !empty($data['serial_number']) || !empty($data['notes']) || !empty($data['accessories']);
+$useSearchableSelects = true;
 require ROOT.'/views/header.php';
 ?>
 <div class="page-heading"><h1><?=e($title)?></h1></div>
@@ -20,7 +21,7 @@ require ROOT.'/views/header.php';
 </details>
 <section class="panel form-panel"><div class="section-heading"><h2>Perangkat</h2></div><div class="form-grid">
 <?php foreach(['item_name'=>['Nama barang',Orders::ITEMS],'brand'=>['Merk',Orders::BRANDS]] as $key=>[$label,$opts]): $value=$data[$key]??''; $custom=is_string($value)&&$value!==''&&!in_array($value,$opts,true); $customValue=$data[$key.'_custom']??($value!=='Lainnya'&&$custom?$value:''); ?>
-<label class="field"><span><?=e($label)?> <b>*</b></span><select name="<?=e($key)?>" required data-custom-select="<?=e($key)?>_custom"><option value="">Pilih…</option><?php foreach($opts as $opt): ?><option <?=$value===$opt?'selected':''?>><?=e($opt)?></option><?php endforeach; ?><option value="Lainnya" <?=$custom?'selected':''?>>Lainnya</option></select></label><label class="field custom-field" data-custom-field="<?=e($key)?>_custom" <?=$custom?'':'hidden'?>><span><?=e($label)?> lainnya <b>*</b></span><input name="<?=e($key)?>_custom" value="<?=e($customValue)?>" maxlength="120" <?=$custom?'required':''?>></label>
+<label class="field"><span id="<?=e($key)?>-label"><?=e($label)?> <b>*</b></span><select id="<?=e($key)?>" name="<?=e($key)?>" required data-searchable-select="Cari <?=e(strtolower($label))?>" data-custom-select="<?=e($key)?>_custom"><option value="">Pilih…</option><?php foreach($opts as $opt): ?><option <?=$value===$opt?'selected':''?>><?=e($opt)?></option><?php endforeach; ?><option value="Lainnya" <?=$custom?'selected':''?>>Lainnya</option></select></label><label class="field custom-field" data-custom-field="<?=e($key)?>_custom" <?=$custom?'':'hidden'?>><span><?=e($label)?> lainnya <b>*</b></span><input name="<?=e($key)?>_custom" value="<?=e($customValue)?>" maxlength="120" <?=$custom?'required':''?>></label>
 <?php endforeach; ?>
 <?php input_field('model','Model',$data,'text',true,'maxlength="120"'); ?>
 <?php if($bookingRequested): ?>
@@ -36,7 +37,7 @@ require ROOT.'/views/header.php';
 <?php textarea_field('notes','Catatan',$data); ?>
 </div></details></section>
 <details class="panel contact-details" <?=$contactOpen?'open':''?>><summary><strong><?=$admin?'Konsumen':'Kontak Anda'?></strong><?php if(!$admin): ?><span><?=e($data['customer_name']??'')?> · <?=e($data['contact_phone']??'')?></span><?php endif; ?><?=mdi('plus')?></summary><div class="form-grid">
-<?php if($adminNew&&!$contextLocked): ?><label class="field full"><span>Pilih konsumen <b>*</b></span><select name="customer_id" required data-customer-picker><option value="">Pilih konsumen</option><?php foreach($customers as $c): ?><option data-customer-name="<?=e($c['name'])?>" data-customer-phone="<?=e($c['phone'])?>" data-customer-address="<?=e($c['address'])?>" value="<?=e($c['id'])?>" <?=($data['customer_id']??'')==$c['id']?'selected':''?>><?=e($c['name'].' · '.$c['phone'])?></option><?php endforeach; ?></select><a class="text-link" href="<?=e(url('customer-new'))?>">Tambah konsumen</a></label><?php endif; ?>
+<?php if($adminNew&&!$contextLocked): ?><label class="field full"><span id="customer-picker-label">Pilih konsumen <b>*</b></span><select id="customer-picker" name="customer_id" required data-customer-picker data-searchable-select="Cari nama atau nomor HP"><option value="">Pilih konsumen</option><?php foreach($customers as $c): ?><option data-customer-name="<?=e($c['name'])?>" data-customer-phone="<?=e($c['phone'])?>" data-customer-address="<?=e($c['address'])?>" value="<?=e($c['id'])?>" <?=($data['customer_id']??'')==$c['id']?'selected':''?>><?=e($c['name'].' · '.$c['phone'])?></option><?php endforeach; ?></select><a class="text-link" href="<?=e(url('customer-new'))?>">Tambah konsumen</a></label><?php endif; ?>
 <?php input_field('received_date','Tanggal masuk',$data,'date',true); ?>
 <?php if($adminNew): ?><div class="selected-customer full" data-customer-preview <?=empty($data['customer_id'])?'hidden':''?>><strong data-contact-name><?=e($data['customer_name']??'')?></strong><span data-contact-phone><?=e($data['contact_phone']??'')?></span><p data-contact-address><?=e($data['address']??'')?></p></div><details class="customer-contact-editor full" data-customer-editor <?=!empty($error)?'open':''?> <?=empty($data['customer_id'])?'hidden':''?>><summary>Ubah data kontak <?=mdi('plus')?></summary><div class="form-grid"><?php endif; ?>
 <?php input_field('customer_name','Nama konsumen',$data,'text',!$adminNew,'maxlength="150" autocomplete="name"'); input_field('contact_phone','Nomor HP / WhatsApp',$data,'tel',!$adminNew,'maxlength="25" inputmode="tel" autocomplete="tel"'); textarea_field('address','Alamat',$data,!$adminNew); ?>

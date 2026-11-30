@@ -11,7 +11,19 @@ $backRoute=match($active) {
 if (isset($errorCode)) $backHref=url($user?'dashboard':'login');
 elseif (!isset($backHref)) $backHref=$backRoute===null?null:url($backRoute);
 ?>
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="<?=e(app_base())?>"><title><?=e($title)?> · <?=e($b['name'])?></title><meta name="theme-color" content="<?=e($b['primary_color'])?>"><link rel="stylesheet" href="assets/app.css?v=11"><script src="assets/app.js?v=10" defer></script><script src="assets/page-back.js?v=1" defer></script><style>:root{--primary:<?=e($b['primary_color'])?>;--accent:<?=e($b['accent_color'])?>;--primary-soft:<?=e($b['primary_soft_color']??'#eaf2ff')?>}</style></head><body class="<?=$isCustomer?'customer-body':($user?'admin-body':'auth-body')?>">
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="<?=e(app_base())?>"><title><?=e($title)?> · <?=e($b['name'])?></title><meta name="theme-color" content="<?=e($b['primary_color'])?>"><link rel="stylesheet" href="assets/app.css?v=11">
+<?php if (!empty($useSearchableSelects)): ?>
+<link rel="stylesheet" href="assets/select2/select2.min.css?v=4.1.0">
+<link rel="stylesheet" href="assets/searchable-select.css?v=1">
+<script src="assets/select2/jquery.min.js?v=4.0.0" defer></script>
+<script src="assets/select2/select2.min.js?v=4.1.0" defer></script>
+<script src="assets/select2/select2-id.js?v=4.1.0" defer></script>
+<?php endif; ?>
+<script src="assets/app.js?v=10" defer></script>
+<?php if (!empty($useSearchableSelects)): ?>
+<script src="assets/searchable-select.js?v=1" defer></script>
+<?php endif; ?>
+<script src="assets/page-back.js?v=1" defer></script><style>:root{--primary:<?=e($b['primary_color'])?>;--accent:<?=e($b['accent_color'])?>;--primary-soft:<?=e($b['primary_soft_color']??'#eaf2ff')?>}</style></head><body class="<?=$isCustomer?'customer-body':($user?'admin-body':'auth-body')?>">
 <?php if($user): ?><div class="app-shell <?=$isCustomer?'customer-shell':''?>">
 <?php if($isCustomer): ?>
 <header class="customer-header"><a class="brand brand-with-logo" href="<?=e(url())?>"><?php if($b['logo']): ?><img src="<?=e($b['logo'])?>" alt="<?=e($b['name'])?>"><?php else: ?><?=e($b['name'])?><?php endif; ?></a><div><a class="account-link" href="<?=e(url('account'))?>" aria-label="Pengaturan akun" title="Pengaturan akun"><?=mdi('cog-outline')?></a><span class="customer-phone"><?=e($user['phone'])?></span><form method="post" action="<?=e(url('logout'))?>"><?=csrf()?><button class="logout" aria-label="Keluar" title="Keluar"><?=mdi('logout-variant')?></button></form></div></header>
