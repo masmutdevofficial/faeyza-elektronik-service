@@ -4,7 +4,7 @@
     <h2><?=e($b['name'])?></h2>
     <dl class="detail-list">
         <?php if($b['address']!==''): ?><div><dt>Alamat</dt><dd><?=e($b['address'])?></dd></div><?php endif; ?>
-        <?php if($b['phone']!==''): ?><div><dt>Nomor bengkel</dt><dd><?php $contactPhone=$b['phone']; require ROOT.'/views/contact-actions.php'; ?></dd></div><?php endif; ?>
+        <?php if($b['phone']!==''): ?><div><dt>Nomor bengkel</dt><dd class="workshop-phone"><?php $contactPhone=$b['phone']; require ROOT.'/views/contact-actions.php'; ?></dd></div><?php endif; ?>
         <?php $email=trim((string)getenv('CONTACT_EMAIL')); ?>
         <div><dt>Email</dt><dd><?php if(filter_var($email,FILTER_VALIDATE_EMAIL)): ?><a href="<?=e('mailto:'.$email)?>"><?=e($email)?></a><?php else: ?>Belum tersedia<?php endif; ?></dd></div>
         <div>
