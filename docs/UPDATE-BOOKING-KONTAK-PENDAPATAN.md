@@ -6,7 +6,7 @@
 - Admin dapat mengetuk nomor pelanggan untuk telepon atau membuka WhatsApp dari Konsumen, Servis, dan Jadwal servis. Halaman **Kontak bengkel** tersedia di akun pelanggan.
 - Pencarian Servis dan Invoice juga membaca jenis barang, merek, dan model. Tambah/Edit sparepart menyediakan keterangan yang dapat dicari.
 - **Bagikan via WhatsApp** membuka draf ringkasan invoice. Admin diarahkan ke nomor kontak pesanan dan pelanggan memilih penerima. Di halaman invoice, **Cetak invoice** menyediakan Simpan sebagai PDF untuk membagikan nota lengkap. [Panduan WhatsApp](https://faq.whatsapp.com/5913398998672934)
-- **Pendapatan** menampilkan Januari–Desember untuk tahun berjalan secara bawaan. Gunakan filter tanggal untuk memilih periode lain. Setiap baris menjumlah biaya servis Selesai/Sudah Diambil menurut tanggal selesai. Bulan tanpa biaya tercatat tampil sebagai Rp0 dengan 0 servis. Angka menunjukkan nilai servis tercatat, terlepas dari pembayaran.
+- **Pendapatan** menampilkan Januari–Desember untuk tahun berjalan secara bawaan. Gunakan filter tanggal untuk memilih periode lain. Setiap baris menghitung nota yang sudah dibayar setelah potongan harga jual sparepart. Bulan laporan mengikuti tanggal selesai servis, atau tanggal masuk jika servis belum selesai. Bulan kosong tampil sebagai Rp0 dengan 0 servis.
 - **Hapus konsumen** meminta password admin yang sedang masuk dan konfirmasi penghapusan.
 
 ## Update hosting yang sudah terpasang
@@ -15,11 +15,10 @@
 2. Terapkan **migrasi v5 sebelum mengaktifkan kode web baru**. Jalankan `php bin/migrate.php --only-db=NAMA_DATABASE_FAEYZA` dari source versi baru dengan akun migrasi. Ganti nama sesuai `DB_NAME`. Pertahankan konfigurasi runtime yang sekarang. CLI dapat dijalankan ulang dan memeriksa kolom sebelum menambahkannya.
 3. Untuk hosting tanpa terminal, pada database Faeyza yang sudah v4 gunakan phpMyAdmin. Jika `service_orders.scheduled_at` belum ada, impor `database/migrations/005_service_booking.sql`. Jika `spare_parts.description` belum ada, impor `database/migrations/005_part_description.sql`. Setelah memastikan kedua kolom tersedia, jalankan `INSERT IGNORE INTO schema_migrations(version) VALUES (5);`. Untuk skema lebih lama, gunakan migrasi CLI berurutan.
 4. Upload file aplikasi di bawah dan pertahankan susunan folder yang sama. Jika aset publik memakai salinan di document root terpisah, perbarui juga `assets/app.css` di document root itu.
-5. Untuk mengaktifkan kontak tambahan, tambahkan `CONTACT_EMAIL`, `CONTACT_FACEBOOK_URL`, dan `CONTACT_TELEGRAM_URL` ke `.env` hosting yang sudah ada. Facebook menerima URL HTTPS `facebook.com` atau `fb.me`. Telegram menerima URL HTTPS `t.me`. Nomor WhatsApp bengkel memakai nomor di `config/branding.php`. Isikan alamat resmi bengkel. Kontak yang kosong akan tampil sebagai **Belum tersedia**.
+5. Untuk mengaktifkan kontak tambahan, tambahkan `CONTACT_EMAIL` dan `CONTACT_TELEGRAM_URL` ke `.env` hosting yang sudah ada. Tautan Website membuka https://app.faeyzateknik.com. Telegram menerima URL HTTPS `t.me`. Nomor WhatsApp bengkel memakai nomor di `config/branding.php`. Isikan alamat resmi bengkel. Kontak yang kosong akan tampil sebagai **Belum tersedia**.
 
 ```dotenv
 CONTACT_EMAIL=
-CONTACT_FACEBOOK_URL=
 CONTACT_TELEGRAM_URL=
 ```
 

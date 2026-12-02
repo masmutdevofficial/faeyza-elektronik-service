@@ -107,7 +107,7 @@ try:
     check('Consumer can submit a service in extracted package',status==303 and 'page=success' in headers.get('Location',''))
     order_id=urllib.parse.parse_qs(urllib.parse.urlparse(headers['Location']).query)['id'][0]
     status,invoice,_=consumer.request('invoice',params={'id':order_id})
-    check('Invoice issued with server date and first sequence',status==200 and 'INV-'+today.replace('-','')+'-001' in invoice)
+    check('Invoice issued with server date and first sequence',status==200 and 'NS-'+today.replace('-','')+'-001' in invoice)
     check('Fresh invoice has nullable cost and independent print module','data-testid="total-cost">-' in invoice and 'invoice-print.js?v=1' in invoice)
     status,_,_=consumer.request('customers');check('Consumer blocked from admin page',status==403)
     for group in ['working','done']:
@@ -133,7 +133,7 @@ try:
     status,body,_=sub.request('login');check('XAMPP-like subfolder login resolves assets base',status==200 and '<base href="/bengkel/public/">' in body)
     csrf=sub.token(path='admin/');status,_,headers=sub.request(path='admin/',data={'csrf':csrf,'phone':admin_phone,'password':password})
     check('XAMPP-like subfolder admin redirects inside subfolder',status==303 and headers.get('Location','').startswith('/bengkel/public/index.php'))
-    status,body,_=sub.request('invoice',params={'id':order_id});check('XAMPP-like subfolder invoice opens',status==200 and 'INV-' in body)
+    status,body,_=sub.request('invoice',params={'id':order_id});check('XAMPP-like subfolder invoice opens',status==200 and 'NS-' in body)
     check('XAMPP-like subfolder static assets served',sub.request(path='assets/app.js?v=10')[0]==200)
     # Keep a fingerprint of actual runtime content verified before the report is added.
     (RUN/'verified-manifest.json').write_text(json.dumps(manifest),encoding='utf-8')

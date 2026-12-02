@@ -11,7 +11,7 @@ $backRoute=match($active) {
 if (isset($errorCode)) $backHref=url($user?'dashboard':'login');
 elseif (!isset($backHref)) $backHref=$backRoute===null?null:url($backRoute);
 ?>
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="<?=e(app_base())?>"><title><?=e($title)?> · <?=e($b['name'])?></title><meta name="theme-color" content="<?=e($b['primary_color'])?>"><link rel="stylesheet" href="assets/app.css?v=11">
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="<?=e(app_base())?>"><title><?=e($title)?> · <?=e($b['name'])?></title><meta name="theme-color" content="<?=e($b['primary_color'])?>"><link rel="stylesheet" href="assets/app.css?v=11"><link rel="stylesheet" href="assets/payment.css">
 <?php if (!empty($useSearchableSelects)): ?>
 <link rel="stylesheet" href="assets/select2/select2.min.css?v=4.1.0">
 <link rel="stylesheet" href="assets/searchable-select.css?v=1">

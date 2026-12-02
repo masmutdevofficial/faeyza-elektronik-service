@@ -113,9 +113,9 @@ with TemporaryDirectory(dir=ROOT / "tests/artifacts") as directory:
 assert len(relay.messages) == 2
 for recipients, message in relay.messages:
     assert recipients == [RECIPIENT] and message["From"].addresses[0].addr_spec == "servis@example.test"
-    assert message["Subject"].startswith("Pesanan servis baru INV-")
+    assert message["Subject"].startswith("Pesanan servis baru NS-")
     body = message.get_body().get_content()
-    assert f"Nomor invoice: {message['Subject'].split()[-1]}" in body and PASSWORD not in body
+    assert f"No. Nota: {message['Subject'].split()[-1]}" in body and PASSWORD not in body
     assert "https://example.test/faeyza/index.php?page=order&id=" in body
 assert f"id={ORDERS['booking']}" in relay.messages[0][1].get_body().get_content()
 assert "Jadwal booking:" in relay.messages[0][1].get_body().get_content()

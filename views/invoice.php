@@ -1,6 +1,6 @@
 <?php
 $b=brand();
-$title='Invoice '.$order['invoice_number'];
+$title='No. Nota '.$order['invoice_number'];
 $accessories=json_decode($order['accessories'],true);
 $warrantyDate=Orders::isComplete($order)?($order['warranty_date']??null):null;
 $warrantyExpired=$warrantyDate && $warrantyDate<Clock::today();
@@ -10,12 +10,13 @@ $extendedAddress=$pdfLayout && (mb_strlen($order['address'])>320 || substr_count
 $extendedComplaint=$pdfLayout && (mb_strlen($order['complaint'])>320 || substr_count($order['complaint'],"\n")>5);
 if (!$pdfLayout) {
     $shareLines=[
-        $b['name'], 'Invoice '.$order['invoice_number'],
+        $b['name'], 'No. Nota '.$order['invoice_number'],
         'Tanggal masuk: '.human_date($order['received_date']),
         'Konsumen: '.$order['customer_name'],
         'Barang: '.$order['item_name'].' '.$order['brand'].' '.$order['model'],
         'Status: '.$order['status'],
         'Total biaya: '.money($order['total_cost']),
+        'Pembayaran: '.payment_label($order),
     ];
     if (!empty($order['scheduled_at'])) $shareLines[]='Jadwal booking: '.booking_label($order['scheduled_at']);
     if ($warrantyDate) $shareLines[]='Garansi sampai '.human_date($warrantyDate).($warrantyExpired?' (kadaluwarsa)':'');
@@ -29,10 +30,11 @@ if (!$pdfLayout) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?=e($title)?> · <?=e($b['name'])?></title>
     <?php if ($pdfLayout): ?>
-    <style><?php readfile(ROOT.'/views/invoice-pdf.css'); ?></style>
+    <style><?php readfile(ROOT.'/views/invoice-pdf.css'); readfile(ROOT.'/public/assets/payment.css'); ?></style>
     <?php else: ?>
     <link rel="stylesheet" href="assets/invoice.css?v=8">
     <link rel="stylesheet" href="assets/print.css">
+    <link rel="stylesheet" href="assets/payment.css">
     <script src="assets/invoice-print.js?v=1" defer></script>
     <script src="assets/page-back.js?v=1" defer></script>
     <?php if (!empty($pdfAvailable)): ?><script src="assets/invoice-share.js?v=1" defer></script><?php endif; ?>
@@ -76,7 +78,7 @@ if (!$pdfLayout) {
         </div>
     </header>
     <div class="nota-meta">
-        <span>No. invoice : <strong><?=e($order['invoice_number'])?></strong></span>
+        <span>No. Nota : <strong><?=e($order['invoice_number'])?></strong></span>
         <span>Tanggal masuk : <strong><?=e(human_date($order['received_date']))?></strong></span>
     </div>
     <table class="nota-table nota-intake" aria-label="Data penerimaan servis">
@@ -120,15 +122,20 @@ if (!$pdfLayout) {
                     <div><dt>Pengecekan</dt><dd>-</dd></div>
                 </dl>
                 <div class="nota-cost-total"><span>Total biaya keseluruhan</span><strong data-testid="total-cost"><?=e(money($order['total_cost']))?></strong></div>
+                <div class="nota-payment"><?=payment_badge($order)?></div>
                 <?php if($order['total_cost']===null): ?><p class="nota-unset">Biaya belum ditetapkan oleh admin.</p><?php endif; ?>
             </td>
         </tr></tbody>
     </table>
     <?php if ($extendedComplaint): ?><section class="nota-notes"><p><strong>Kerusakan :</strong> <?=nl2br(e($order['complaint']))?></p></section><?php endif; ?>
-    <?php if(!empty($invoiceParts)): ?>
+    <?php if(($order['show_invoice_parts']??1) && !empty($invoiceParts)): ?>
     <section class="nota-notes" aria-label="Sparepart yang digunakan">
         <p><strong>Sparepart yang digunakan</strong></p>
-        <?php foreach($invoiceParts as $part): ?><p><?=e($part['name'])?> · <?=e($part['quantity'].' '.$part['unit'])?></p><?php endforeach; ?>
+        <?php foreach($invoiceParts as $part): ?>
+            <p><?=e($part['name'])?><?php if(!empty($order['show_invoice_part_prices'])): ?>
+                · <?=e($part['quantity'].' '.$part['unit'])?> · <?=($part['unit_sale_price']??null)===null?'Harga belum tersedia':e(money($part['unit_sale_price']).' / '.$part['unit'])?>
+            <?php endif; ?></p>
+        <?php endforeach; ?>
     </section>
     <?php endif; ?>
     <section class="nota-notes" aria-label="Catatan servis">

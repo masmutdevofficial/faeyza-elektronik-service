@@ -180,7 +180,7 @@ if (in_array($page,['order','invoice','invoice-pdf','success'],true)) {
     if (in_array($page,['invoice','invoice-pdf'],true)) {
         require ROOT.'/app/InvoicePdf.php';
         $pdfAvailable=InvoicePdf::available();
-        $invoiceParts=Database::all('SELECT p.name,sop.quantity,p.unit FROM service_order_parts sop JOIN spare_parts p ON p.id=sop.spare_part_id WHERE sop.service_order_id=? AND sop.quantity>0 ORDER BY p.name,p.id',[$id]);
+        $invoiceParts=Database::all('SELECT p.name,sop.quantity,p.unit,sop.unit_sale_price FROM service_order_parts sop JOIN spare_parts p ON p.id=sop.spare_part_id WHERE sop.service_order_id=? AND sop.quantity>0 ORDER BY p.name,p.id',[$id]);
         if ($page==='invoice') { render('invoice',compact('order','invoiceParts','pdfAvailable')); return; }
         if (!$pdfAvailable) abort_page(503);
         session_write_close();

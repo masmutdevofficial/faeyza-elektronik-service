@@ -64,6 +64,13 @@ function abort_page(int $status): never {
     require ROOT.'/views/error.php'; exit;
 }
 function flash(string $message): void { $_SESSION['flash']=$message; }
+function payment_label(array $order): string {
+    return empty($order['is_paid'])?'Belum dibayar':'Sudah dibayar';
+}
+function payment_badge(array $order): string {
+    $class=empty($order['is_paid'])?'payment-unpaid':'payment-paid';
+    return '<span class="payment-badge '.$class.'">'.payment_label($order).'</span>';
+}
 function status_action(array $order,bool $compact=false): string {
     $GLOBALS['quick_status_dialog']=true;
     $returnTo=match($_GET['page']??'') {'orders'=>'orders','bookings'=>'bookings',default=>'order'};

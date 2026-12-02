@@ -6,11 +6,12 @@
         <?php input_field('from','Tanggal mulai',compact('from'),'date',true); input_field('to','Tanggal akhir',compact('to'),'date',true); ?>
         <button class="button secondary" type="submit">Tampilkan</button>
     </form>
+    <p class="muted">Nota yang sudah dibayar masuk sesuai tanggal selesai servis, atau tanggal masuk jika servis belum selesai.</p>
     <?php if(!$error): ?>
     <div class="cost-block">
         <span>Pendapatan servis setelah potongan sparepart</span>
         <strong data-testid="revenue-total"><?=e(money($revenue?$revenue[0]['total_amount']:'0'))?></strong>
-        <small><?=e($revenue[0]['total_services']??0)?> servis dengan biaya tercatat · Potongan harga jual sparepart <?=e(money($revenue[0]['total_sparepart_sales']??'0'))?></small>
+        <small><?=e($revenue[0]['total_services']??0)?> servis sudah dibayar · Potongan harga jual sparepart <?=e(money($revenue[0]['total_sparepart_sales']??'0'))?></small>
         <?php if(!empty($revenue[0]['total_pending'])): ?><p><?=e($revenue[0]['total_pending'])?> servis belum dihitung karena harga jual sparepart belum lengkap.</p><?php endif; ?>
     </div>
     <?php endif; ?>

@@ -71,7 +71,7 @@ export async function runBrowserE2E({tab,viewport,fixture,save,base='http://127.
     await tab.playwright.getByRole('button',{name:'Kirim pengajuan servis',exact:true}).click();await tab.ax.get();
     check('12 kontak invalid terbuka otomatis',await tab.playwright.evaluate(()=>document.querySelector('.contact-details').open));await fill('customer_name','Rina Simulasi');await click('Kirim pengajuan servis');
     check('13 submit TV berhasil',(await currentUrl()).includes('success'));
-    const invoice=await text('h1');check('13 format invoice otomatis',/^INV-\d{8}-\d{3,}$/.test(invoice));
+    const invoice=await text('h1');check('13 format invoice otomatis',/^NS-\d{8}-\d{3,}$/.test(invoice));
     const orderId=new URL(await currentUrl()).searchParams.get('id');
     await link('Cetak invoice');check('13 invoice awal biaya -',(await text('[data-testid="total-cost"]'))==='-');
     check('14 invoice awal tanpa tanda tangan',await tab.playwright.locator('[data-testid="workshop-signature"]').count()===0);

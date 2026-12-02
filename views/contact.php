@@ -7,9 +7,21 @@
         <?php if($b['phone']!==''): ?><div><dt>Nomor bengkel</dt><dd><?php $contactPhone=$b['phone']; require ROOT.'/views/contact-actions.php'; ?></dd></div><?php endif; ?>
         <?php $email=trim((string)getenv('CONTACT_EMAIL')); ?>
         <div><dt>Email</dt><dd><?php if(filter_var($email,FILTER_VALIDATE_EMAIL)): ?><a href="<?=e('mailto:'.$email)?>"><?=e($email)?></a><?php else: ?>Belum tersedia<?php endif; ?></dd></div>
-        <?php foreach(['Facebook'=>['CONTACT_FACEBOOK_URL','~^https://(?:www\.|m\.)?(?:facebook\.com|fb\.me)/[^\s]+$~iD'],'Telegram'=>['CONTACT_TELEGRAM_URL','~^https://t\.me/[^\s]+$~iD']] as $label=>[$key,$pattern]): $link=trim((string)getenv($key)); ?>
-            <div><dt><?=e($label)?></dt><dd><?php if(preg_match($pattern,$link)): ?><a href="<?=e($link)?>" target="_blank" rel="noopener noreferrer">Buka <?=e($label)?></a><?php else: ?>Belum tersedia<?php endif; ?></dd></div>
-        <?php endforeach; ?>
+        <div>
+            <dt>Website</dt>
+            <dd><a href="https://app.faeyzateknik.com" target="_blank" rel="noopener noreferrer">app.faeyzateknik.com</a></dd>
+        </div>
+        <?php $telegramUrl = trim((string) getenv('CONTACT_TELEGRAM_URL')); ?>
+        <div>
+            <dt>Telegram</dt>
+            <dd>
+                <?php if (preg_match('~^https://t\.me/[^\s]+$~iD', $telegramUrl)): ?>
+                    <a href="<?=e($telegramUrl)?>" target="_blank" rel="noopener noreferrer">Buka Telegram</a>
+                <?php else: ?>
+                    Belum tersedia
+                <?php endif; ?>
+            </dd>
+        </div>
     </dl>
 </section>
 <?php require ROOT.'/views/footer.php'; ?>

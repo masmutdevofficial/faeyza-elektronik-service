@@ -43,6 +43,14 @@ final class Migrations {
                 Database::connection()->query(file_get_contents(ROOT.'/database/migrations/008_backfill_sale_price.sql'));
                 Database::query('INSERT INTO schema_migrations(version) VALUES (?)',[8]);
             }
+            if (!Database::one('SELECT version FROM schema_migrations WHERE version=?',[9])) {
+                $settings=Database::one('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',['service_orders','is_paid']);
+                if (!$settings) Database::connection()->query(file_get_contents(ROOT.'/database/migrations/009_invoice_settings.sql'));
+                Database::tx(function () {
+                    Database::connection()->query(file_get_contents(ROOT.'/database/migrations/009_nota_numbers.sql'));
+                    Database::query('INSERT INTO schema_migrations(version) VALUES (?)',[9]);
+                });
+            }
         } finally { Database::query('SELECT RELEASE_LOCK(?)',[$lock]); }
     }
 }

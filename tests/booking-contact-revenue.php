@@ -94,7 +94,7 @@ check($bookingAdmin->request('booking-cancel','POST',$closedBookingPayload,['id'
 $bookingInvoice=Orders::get($bookingId,$admin)['invoice_number'];
 $invoiceHtml=$bookingAdmin->request('invoice','GET',[],['id'=>$bookingId])['body'];
 $customerInvoiceHtml=$bookingClient->request('invoice','GET',[],['id'=>$bookingId])['body'];
-check(str_contains($invoiceHtml,'https://wa.me/6281811122233?text=')&&str_contains($invoiceHtml,'Invoice%20'.rawurlencode($bookingInvoice))&&str_contains($invoiceHtml,'Jadwal booking'),'36 invoice admin membuka draf WhatsApp ke nomor kontak yang tepat');
+check(str_contains($invoiceHtml,'https://wa.me/6281811122233?text=')&&str_contains($invoiceHtml,'No.%20Nota%20'.rawurlencode($bookingInvoice))&&str_contains($invoiceHtml,'Jadwal booking'),'36 invoice admin membuka draf WhatsApp ke nomor kontak yang tepat');
 check(str_contains($customerInvoiceHtml,'https://wa.me/?text=')&&$bookingClient->request('invoice','GET',[],['id'=>$bookingSecond])['code']===404,'36 pelanggan bisa berbagi invoice sendiri dan invoice lain tetap tertutup');
 check(str_contains($customerInvoiceHtml,'data-invoice-download')&&str_contains($invoiceHtml,'data-invoice-share'),'37 invoice menampilkan aksi unduh dan bagikan PDF');
 $bookingPdf=$bookingClient->request('invoice-pdf','GET',[],['id'=>$bookingId]);
@@ -130,7 +130,7 @@ check(str_contains($bookingAdmin->request('parts','GET',[],['q'=>'Keterangan rev
 
 $revenueDate='2035-02-10';$revenueOwner=(int)Orders::customer($b)['id'];
 foreach([['Selesai','150000.25'],['Sudah Diambil','25000.50'],['Selesai','0'],['Selesai',null],['Dalam Pengerjaan','80000'],['Dibatalkan','90000']] as [$status,$cost]){
-    Orders::create(fixture(['customer_id'=>$revenueOwner,'status'=>$status,'received_date'=>$revenueDate,'completed_date'=>$revenueDate,'total_cost'=>$cost]),$admin);
+    Orders::create(fixture(['customer_id'=>$revenueOwner,'status'=>$status,'received_date'=>$revenueDate,'completed_date'=>$revenueDate,'total_cost'=>$cost,'is_paid'=>Orders::isComplete(['status'=>$status]) && $cost!==null?1:0]),$admin);
 }
 $revenueRows=Orders::revenue($admin,$revenueDate,$revenueDate);
 check(count($revenueRows)===1&&(int)$revenueRows[0]['total_services']===3&&$revenueRows[0]['total_amount']==='175000.75','36 pendapatan menjumlah biaya final DECIMAL dan menghitung nol tanpa NULL');
@@ -139,7 +139,7 @@ $revenueHtml=$bookingAdmin->request('revenue','GET',[],['from'=>$revenueDate,'to
 check($revenueHtml['code']===200&&str_contains($revenueHtml['body'],'Rp175.000,75'),'36 halaman pendapatan menampilkan total Rupiah');
 check($bookingAdmin->request('revenue','GET',[],['from'=>'2035-02-11','to'=>$revenueDate])['code']===422,'36 periode pendapatan terbalik ditolak');
 foreach (['2034-12-31'=>'10000.00','2035-02-15'=>'25000.25','2035-03-01'=>'34000.00'] as $completed=>$fee) {
-    Orders::create(fixture(['customer_id'=>$revenueOwner,'status'=>'Selesai','received_date'=>'2034-12-30','completed_date'=>$completed,'total_cost'=>$fee]),$admin);
+    Orders::create(fixture(['customer_id'=>$revenueOwner,'status'=>'Selesai','received_date'=>'2034-12-30','completed_date'=>$completed,'total_cost'=>$fee,'is_paid'=>1]),$admin);
 }
 $monthlyRows=Orders::revenue($admin,'2034-12-01','2035-03-31');
 check(array_column($monthlyRows,'revenue_month')===['2034-12','2035-02','2035-03']&&array_column($monthlyRows,'amount')===['10000.00','200001.00','34000.00'],'40 pendapatan dikelompokkan per bulan menurut tanggal selesai lintas tahun');

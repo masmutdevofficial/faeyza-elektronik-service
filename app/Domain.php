@@ -217,17 +217,25 @@ final class Orders {
     private static function adminFields(array $d,array $fields): array {
         $values=self::completionFields($d,$fields['received_date']);
         $values+=['total_cost'=>Validate::decimal($d['total_cost']??null),'technician_notes'=>Validate::text($d,'technician_notes',4000,false)];
+        foreach (['is_paid','show_invoice_parts','show_invoice_part_prices'] as $key) {
+            if (array_key_exists($key,$d)) $values[$key]=Validate::integer($d[$key],0,1);
+        }
         if (array_key_exists('show_workshop_signature',$d)) {
             $visible=Validate::integer($d['show_workshop_signature'],0,1);
             if (self::isComplete($values)) $values['show_workshop_signature']=$visible;
         }
         return $values;
     }
+    private static function validatePayment(array $fields): void {
+        if (!empty($fields['is_paid']) && $fields['total_cost']===null) {
+            throw new ValidationException('Isi total biaya sebelum menandai nota sudah dibayar.');
+        }
+    }
     public static function signatureVisible(array $order): bool {
         return self::isComplete($order) && (int)($order['show_workshop_signature']??1)===1;
     }
     public static function create(array $d,array $actor): int {
-        if ($actor['role']!=='admin') foreach(['total_cost','status','completed_date','warranty_date','technician_notes','invoice_number','role','customer_id','show_workshop_signature'] as $key) if (array_key_exists($key,$d)) throw new ValidationException('Kolom khusus admin tidak boleh dikirim konsumen.');
+        if ($actor['role']!=='admin') foreach(['total_cost','status','completed_date','warranty_date','technician_notes','invoice_number','role','customer_id','show_workshop_signature','is_paid','show_invoice_parts','show_invoice_part_prices'] as $key) if (array_key_exists($key,$d)) throw new ValidationException('Kolom khusus admin tidak boleh dikirim konsumen.');
         $key=Validate::key($d['submission_key']??'');
         if ($actor['role']==='admin') {
             $customer=Database::one('SELECT c.id,c.name,c.address,u.phone FROM customers c JOIN users u ON u.id=c.user_id WHERE c.id=? AND c.deleted_at IS NULL',[Validate::integer($d['customer_id']??'',1)]);
@@ -239,6 +247,7 @@ final class Orders {
         $fields=self::fields($d);
         if ($actor['role']==='admin') {
             $fields+=self::adminFields($d,$fields);
+            self::validatePayment($fields);
         } else { $customer=self::customer($actor); $fields+=['status'=>'Menunggu Konfirmasi','completed_date'=>null,'warranty_date'=>null,'total_cost'=>null,'technician_notes'=>'']; }
         if (!$customer) throw new ValidationException('Akun konsumen tidak ditemukan.');
         $schedule=Bookings::fromForm($d);
@@ -254,7 +263,7 @@ final class Orders {
             $seq=Database::one('SELECT last_number FROM invoice_sequences WHERE business_date=? FOR UPDATE',[$date]);
             $number=(int)$seq['last_number']+1;
             Database::query('UPDATE invoice_sequences SET last_number=? WHERE business_date=?',[$number,$date]);
-            $invoice='INV-'.str_replace('-','',$date).'-'.str_pad((string)$number,3,'0',STR_PAD_LEFT);
+            $invoice='NS-'.str_replace('-','',$date).'-'.str_pad((string)$number,3,'0',STR_PAD_LEFT);
             $values=['customer_id'=>$customer['id'],'invoice_number'=>$invoice,'issued_on'=>$date,'submission_key'=>$key,'scheduled_at'=>$schedule]+$fields;
             Database::query('INSERT INTO service_orders('.implode(',',array_keys($values)).') VALUES ('.implode(',',array_fill(0,count($values),'?')).')',array_values($values));
             $orderId=Database::id();
@@ -277,6 +286,7 @@ final class Orders {
             if ($newSchedule!==null && $fields['status']!=='Dibatalkan' && ($rescheduled || $order['status']==='Dibatalkan')) {
                 Bookings::requireAvailable($newSchedule,$id,$rescheduled);
             }
+            self::validatePayment($fields+$order);
             $fields['scheduled_at']=$newSchedule;
             self::returnCancelledParts($order,$fields['status'],$actor);
             $sets=implode(',',array_map(fn($k)=>$k.'=?',array_keys($fields)));
@@ -343,16 +353,16 @@ final class Orders {
     public static function revenue(array $actor,string $from,string $to): array {
         Auth::admin($actor);
         return Database::all("WITH priced AS (
-            SELECT s.id,s.completed_date,s.total_cost,
+            SELECT s.id,COALESCE(s.completed_date,s.received_date) AS report_date,s.total_cost,
                 COALESCE(SUM(p.quantity*p.unit_sale_price),0) AS sparepart_sales,
                 SUM(CASE WHEN p.quantity>0 AND p.unit_sale_price IS NULL THEN 1 ELSE 0 END) AS missing_prices
             FROM service_orders s
             LEFT JOIN service_order_parts p ON p.service_order_id=s.id AND p.quantity>0
-            WHERE s.status IN ('Selesai','Sudah Diambil') AND s.total_cost IS NOT NULL
-                AND s.completed_date BETWEEN ? AND ?
-            GROUP BY s.id,s.completed_date,s.total_cost
+            WHERE s.is_paid=1 AND s.total_cost IS NOT NULL
+                AND COALESCE(s.completed_date,s.received_date) BETWEEN ? AND ?
+            GROUP BY s.id,s.completed_date,s.received_date,s.total_cost
         ), monthly AS (
-            SELECT DATE_FORMAT(completed_date,'%Y-%m') AS revenue_month,
+            SELECT DATE_FORMAT(report_date,'%Y-%m') AS revenue_month,
                 COUNT(*) AS services,
                 SUM(CASE WHEN missing_prices=0 THEN total_cost-sparepart_sales END) AS amount,
                 SUM(CASE WHEN missing_prices=0 THEN sparepart_sales ELSE 0 END) AS sparepart_sales,
@@ -370,7 +380,8 @@ final class Orders {
         if ($query!=='') {
             $search='%'.$query.'%'; $phone=$query;
             try { $phone=Validate::phone($query); } catch(ValidationException) {}
-            array_push($params,$search,$search,'%'.$phone.'%','%'.$phone.'%',$search,$search,$search);
+            $numberSearch='%'.preg_replace('/^INV-(?=\d)/i','NS-',$query).'%';
+            array_push($params,$numberSearch,$search,'%'.$phone.'%','%'.$phone.'%',$search,$search,$search);
             $currentName=$actor['role']==='admin'?' OR c.name LIKE ?':'';
             $where[]='(s.invoice_number LIKE ? OR s.customer_name LIKE ? OR s.contact_phone LIKE ? OR u.phone LIKE ? OR s.item_name LIKE ? OR s.brand LIKE ? OR s.model LIKE ?'.$currentName.')';
             if ($currentName!=='') $params[]=$search;

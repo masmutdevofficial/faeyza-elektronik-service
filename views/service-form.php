@@ -43,6 +43,25 @@ require ROOT.'/views/header.php';
 <?php input_field('customer_name','Nama konsumen',$data,'text',!$adminNew,'maxlength="150" autocomplete="name"'); input_field('contact_phone','Nomor HP / WhatsApp',$data,'tel',!$adminNew,'maxlength="25" inputmode="tel" autocomplete="tel"'); textarea_field('address','Alamat',$data,!$adminNew); ?>
 <?php if($adminNew): ?></div></details><?php endif; ?>
 </div></details>
-<?php if($admin): $completionAllowed=Orders::isComplete($data); $completionData=$data; if(!$completionAllowed){$completionData['completed_date']='';$completionData['warranty_date']='';} ?><section class="panel form-panel"><div class="section-heading"><h2>Pengerjaan & biaya</h2></div><div class="form-grid"><label class="field"><span>Status servis <b>*</b></span><select name="status" required><?php foreach(Orders::STATUSES as $v): ?><option <?=($data['status']??'Diterima')===$v?'selected':''?>><?=e($v)?></option><?php endforeach; ?></select></label><?php input_field('completed_date','Selesai service',$completionData,'date',$completionAllowed,$completionAllowed?'':'disabled'); input_field('warranty_date','Garansi sampai',$completionData,'date',false,$completionAllowed?'':'disabled'); input_field('total_cost','Total biaya keseluruhan (Rp)',$data,'number',false,'min="0" max="999999999999.99" step="0.01" placeholder="Belum ditetapkan"'); textarea_field('technician_notes','Catatan teknisi (terlihat di invoice)',$data); ?><?php if($editing): $signatureComplete=in_array($data['status']??'',['Selesai','Sudah Diambil'],true); ?><div class="signature-setting full" data-signature-setting <?=$signatureComplete?'':'hidden'?>><div><strong>Tanda tangan bengkel</strong><small>Tampilkan pada invoice</small></div><label class="signature-switch"><input type="hidden" name="show_workshop_signature" value="0" <?=$signatureComplete?'':'disabled'?>><input type="checkbox" role="switch" name="show_workshop_signature" value="1" aria-label="Tampilkan tanda tangan bengkel" <?=(int)($data['show_workshop_signature']??1)===1?'checked':''?> <?=$signatureComplete?'':'disabled'?>><span aria-hidden="true"></span></label></div><?php endif; ?></div></section><?php endif; ?>
+<?php if($admin): $completionAllowed=Orders::isComplete($data); $completionData=$data; if(!$completionAllowed){$completionData['completed_date']='';$completionData['warranty_date']='';} ?><section class="panel form-panel"><div class="section-heading"><h2>Pengerjaan & biaya</h2></div><div class="form-grid billing-fields"><label class="field"><span>Status servis <b>*</b></span><select name="status" required><?php foreach(Orders::STATUSES as $v): ?><option <?=($data['status']??'Diterima')===$v?'selected':''?>><?=e($v)?></option><?php endforeach; ?></select></label><?php input_field('completed_date','Selesai service',$completionData,'date',$completionAllowed,$completionAllowed?'':'disabled'); input_field('warranty_date','Garansi sampai',$completionData,'date',false,$completionAllowed?'':'disabled'); input_field('total_cost','Total biaya keseluruhan (Rp)',$data,'number',false,'min="0" max="999999999999.99" step="0.01" placeholder="Belum ditetapkan"'); ?>
+<label class="field"><span>Status pembayaran</span>
+    <select name="is_paid" class="payment-select" required>
+        <option value="0" <?=empty($data['is_paid'])?'selected':''?>>Belum dibayar</option>
+        <option value="1" <?=!empty($data['is_paid'])?'selected':''?>>Sudah dibayar</option>
+    </select>
+</label>
+<label class="field"><span>Nama sparepart pada nota</span>
+    <select name="show_invoice_parts">
+        <option value="1" <?=($data['show_invoice_parts']??1)?'selected':''?>>Tampilkan</option>
+        <option value="0" <?=($data['show_invoice_parts']??1)?'':'selected'?>>Sembunyikan</option>
+    </select>
+</label>
+<label class="field"><span>Harga jual pada rincian sparepart</span>
+    <select name="show_invoice_part_prices">
+        <option value="0" <?=empty($data['show_invoice_part_prices'])?'selected':''?>>Sembunyikan</option>
+        <option value="1" <?=!empty($data['show_invoice_part_prices'])?'selected':''?>>Tampilkan</option>
+    </select>
+</label>
+<?php textarea_field('technician_notes','Catatan teknisi (terlihat di invoice)',$data); ?><?php if($editing): $signatureComplete=in_array($data['status']??'',['Selesai','Sudah Diambil'],true); ?><div class="signature-setting full" data-signature-setting <?=$signatureComplete?'':'hidden'?>><div><strong>Tanda tangan bengkel</strong><small>Tampilkan pada invoice</small></div><label class="signature-switch"><input type="hidden" name="show_workshop_signature" value="0" <?=$signatureComplete?'':'disabled'?>><input type="checkbox" role="switch" name="show_workshop_signature" value="1" aria-label="Tampilkan tanda tangan bengkel" <?=(int)($data['show_workshop_signature']??1)===1?'checked':''?> <?=$signatureComplete?'':'disabled'?>><span aria-hidden="true"></span></label></div><?php endif; ?></div></section><?php endif; ?>
 <div class="form-actions"><button class="button" type="submit"><?=$editing?'Simpan perubahan':'Kirim pengajuan servis'?> <?=mdi('arrow-right')?></button></div></form>
 <?php require ROOT.'/views/footer.php'; ?>

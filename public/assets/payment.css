@@ -1,0 +1,28 @@
+.payment-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border: 1px solid;
+    border-radius: 4px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.payment-paid {
+    color: #17533a;
+    background-color: #edf8f0;
+    border-color: #adcdb8;
+}
+.payment-unpaid {
+    color: #76213b;
+    background-color: #ffe3ec;
+    border-color: #de9bb1;
+}
+.field select.payment-select:has(option[value="0"]:checked),
+.billing-fields:has(.payment-select option[value="0"]:checked) input[name="total_cost"] {
+    color: #76213b;
+    background-color: #ffe3ec;
+    border-color: #de9bb1;
+}
+.nota-payment {
+    margin-top: 5px;
+    text-align: right;
+}

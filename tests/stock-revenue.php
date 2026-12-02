@@ -1,6 +1,6 @@
 <?php
 $netDay='2048-03-15';
-$netFixture=fixture(['customer_id'=>Orders::customer($a)['id'],'status'=>'Selesai','received_date'=>$netDay,'completed_date'=>$netDay,'total_cost'=>'150000','model'=>'Stok Pendapatan QA']);
+$netFixture=fixture(['customer_id'=>Orders::customer($a)['id'],'status'=>'Selesai','received_date'=>$netDay,'completed_date'=>$netDay,'total_cost'=>'150000','is_paid'=>1,'model'=>'Stok Pendapatan QA']);
 $netOrder=Orders::create($netFixture,$admin);
 $netParams=['id'=>$netOrder];
 $netPartData=array_replace(partData('NET-QA'),['name'=>'Kapasitor Pendapatan QA','purchase_price'=>'20000','sale_price'=>'45000']);
@@ -13,7 +13,7 @@ $regularParts=$bookingAdmin->request('parts','GET',[],['q'=>'NET-QA']);
 $archiveParts=$bookingAdmin->request('parts','GET',[],['q'=>'NET-QA','archived'=>'1']);
 check(!str_contains($regularParts['body'],'Kapasitor Pendapatan QA')&&str_contains($archiveParts['body'],'Kapasitor Pendapatan QA')&&str_contains($archiveParts['body'],'Isi ulang stok'),'44 stok kosong keluar dari daftar aktif dan masuk arsip');
 $netInvoice=$bookingClient->request('invoice','GET',[],$netParams);
-check($netInvoice['code']===200&&str_contains($netInvoice['body'],'Kapasitor Pendapatan QA · 1 pcs')&&str_contains($netInvoice['body'],'Rp150.000')&&!str_contains($netInvoice['body'],'Rp45.000'),'44 invoice pelanggan menampilkan sparepart dan tagihan utuh');
+check($netInvoice['code']===200&&str_contains($netInvoice['body'],'Kapasitor Pendapatan QA')&&str_contains($netInvoice['body'],'Rp150.000')&&!str_contains($netInvoice['body'],'Rp45.000'),'44 invoice pelanggan menampilkan sparepart dan tagihan utuh');
 $netPdf=$bookingClient->request('invoice-pdf','GET',[],$netParams);
 check($netPdf['code']===200&&str_starts_with($netPdf['body'],'%PDF-'),'44 PDF invoice dengan sparepart berhasil diunduh');
 file_put_contents(__DIR__.'/artifacts/stock-revenue-invoice.pdf',$netPdf['body']);
@@ -21,6 +21,31 @@ $netSummary=Orders::revenue($admin,$netDay,$netDay)[0];
 check($netSummary['total_amount']==='105000.00'&&$netSummary['total_sparepart_sales']==='45000.00','44 pendapatan mengurangi harga jual berdasarkan kuantitas');
 $netPage=$bookingAdmin->request('revenue','GET',[],['from'=>$netDay,'to'=>$netDay]);
 check($netPage['code']===200&&str_contains($netPage['body'],'Rp105.000')&&str_contains($netPage['body'],'Potongan harga jual sparepart Rp45.000'),'44 laporan admin menampilkan pendapatan servis dan potongan harga jual sparepart');
+$editNota=function(array $changes) use($bookingAdmin,$netOrder,$admin,$netParams) {
+    $data=editData($netOrder,$admin,$changes);
+    $data['csrf']=$bookingAdmin->form('service-edit',$netParams);
+    return $bookingAdmin->request('service-edit','POST',$data,$netParams)['code'];
+};
+foreach ([[0,1],[0,0],[1,1],[1,0]] as [$names,$prices]) {
+    check($editNota(['show_invoice_parts'=>$names,'show_invoice_part_prices'=>$prices])===303,'49 admin menyimpan pengaturan nota '.$names.'/'.$prices);
+    $body=$bookingClient->request('invoice','GET',[],$netParams)['body'];
+    check(str_contains($body,'Kapasitor Pendapatan QA')===(bool)$names && str_contains($body,'Rp45.000')===(bool)($names && $prices)
+        && str_contains($body,'Rp150.000') && Orders::revenue($admin,$netDay,$netDay)[0]['total_amount']==='105000.00','49 visibilitas nama/harga terpisah dari tagihan dan pendapatan '.$names.'/'.$prices);
+}
+check($editNota(['is_paid'=>0])===303 && Orders::revenue($admin,$netDay,$netDay)===[],'49 nota belum dibayar dikeluarkan dari semua total');
+$body=$bookingClient->request('invoice','GET',[],$netParams)['body'];
+check((bool)preg_match('/data-testid="total-cost"[^<]*>[^<]*<\/strong><\/div>\s*<div class="nota-payment"><span class="payment-badge payment-unpaid">Belum dibayar/', $body),'49 kotak belum dibayar tampil tepat di bawah total');
+check($editNota(['is_paid'=>1])===303 && Orders::revenue($admin,$netDay,$netDay)[0]['total_amount']==='105000.00','49 konfirmasi pembayaran mengembalikan nilai neto sekali saja');
+$openDay='2048-03-16';
+$openOrder=Orders::create(array_replace($netFixture,['submission_key'=>token(),'received_date'=>$openDay,'status'=>'Dalam Pengerjaan']),$admin);
+check(Orders::revenue($admin,$openDay,$openDay)[0]['total_amount']==='150000.00','49 pembayaran sebelum servis selesai dihitung sesuai tanggal masuk');
+rejects(fn()=>Orders::update($openOrder,editData($openOrder,$admin,['total_cost'=>'']),$admin),'49 nota lunas wajib memiliki nominal');
+$oldNumber='INV-20480316-999';
+Database::query('UPDATE service_orders SET invoice_number=? WHERE id=?',[$oldNumber,$openOrder]);
+Database::query('DELETE FROM schema_migrations WHERE version=?',[9]);
+Migrations::apply();
+Migrations::apply();
+check(Orders::get($openOrder,$admin)['invoice_number']==='NS-20480316-999' && (int)Orders::listing($admin,$oldNumber)[0]['id']===$openOrder,'49 migrasi nomor nota dapat diulang dan nomor lama dapat dicari');
 $netPartRevision=Database::one('SELECT revision FROM spare_parts WHERE id=?',[$netPart])['revision'];
 Inventory::save($netPart,array_replace($netPartData,['revision'=>$netPartRevision,'purchase_price'=>'30000','sale_price'=>'55000']),$admin);
 check(Orders::revenue($admin,$netDay,$netDay)[0]['total_amount']==='105000.00','44 edit harga katalog tidak mengubah harga jual alokasi lama');

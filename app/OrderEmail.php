@@ -101,7 +101,7 @@ final class OrderEmail
 
     private static function message(array $order): string
     {
-        $body="Pesanan baru masuk ke ".brand()['name'].".\nNomor invoice: ".$order['invoice_number']."\n";
+        $body="Pesanan baru masuk ke ".brand()['name'].".\nNo. Nota: ".$order['invoice_number']."\n";
         if ($order['scheduled_at']!==null) $body.='Jadwal booking: '.booking_label($order['scheduled_at'])."\n";
         $base=rtrim((string)getenv('APP_URL'),'/');
         if (filter_var($base,FILTER_VALIDATE_URL) && preg_match('~^https?://~i',$base)) {
