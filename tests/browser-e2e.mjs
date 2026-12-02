@@ -63,7 +63,15 @@ export async function runBrowserE2E({tab,viewport,fixture,save,base='http://127.
     check('12 field opsional dilipat',await tab.playwright.evaluate(()=>!document.querySelector('.optional-details').open));
     check('12 navigasi pelanggan langsung tersedia',await tab.playwright.getByRole('link',{name:'Beranda',exact:true}).isVisible());
     await save('service-form-mobile.jpg');
-    await tab.playwright.locator('[name="item_name"]').selectOption('Lainnya');check('12 field custom muncul',await tab.playwright.locator('[name="item_name_custom"]').isVisible());
+    await tab.playwright.evaluate(() => {
+      const select = document.querySelector('#item_name');
+      select.addEventListener('click', () => { select.dataset.nativeClick = '1'; }, {once:true});
+    });
+    await tab.playwright.locator('#item_name + .select2-container [role="combobox"]').click();
+    check('12 klik Select2 hanya membuka satu dropdown',await tab.playwright.locator('#item_name').getAttribute('data-native-click')===null&&await tab.playwright.locator('.select2-dropdown').count()===1);
+    await tab.playwright.locator('.select2-search__field').fill('Lainnya');
+    await tab.playwright.getByRole('option',{name:'Lainnya',exact:true}).click();
+    check('12 field custom muncul',await tab.playwright.locator('[name="item_name_custom"]').isVisible());
     await tab.playwright.locator('[name="item_name"]').selectOption('TV');await tab.playwright.locator('[name="brand"]').selectOption('SONY');await fill('model','Bravia 43 E2E');await tab.playwright.locator('.optional-details summary').click();await fill('serial_number','E2E-TV-001');
     await tab.playwright.getByLabel('Kabel Power',{exact:true}).check();await tab.playwright.getByLabel('Remote',{exact:true}).check();
     await fill('complaint','TV tidak menyala, indikator merah berkedip.');await fill('notes','Mohon konfirmasi sebelum perbaikan.');

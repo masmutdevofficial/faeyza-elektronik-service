@@ -14,14 +14,14 @@ elseif (!isset($backHref)) $backHref=$backRoute===null?null:url($backRoute);
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="<?=e(app_base())?>"><title><?=e($title)?> · <?=e($b['name'])?></title><meta name="theme-color" content="<?=e($b['primary_color'])?>"><link rel="stylesheet" href="assets/app.css?v=11"><link rel="stylesheet" href="assets/payment.css">
 <?php if (!empty($useSearchableSelects)): ?>
 <link rel="stylesheet" href="assets/select2/select2.min.css?v=4.1.0">
-<link rel="stylesheet" href="assets/searchable-select.css?v=1">
+<link rel="stylesheet" href="assets/searchable-select.css?v=2">
 <script src="assets/select2/jquery.min.js?v=4.0.0" defer></script>
 <script src="assets/select2/select2.min.js?v=4.1.0" defer></script>
 <script src="assets/select2/select2-id.js?v=4.1.0" defer></script>
 <?php endif; ?>
 <script src="assets/app.js?v=10" defer></script>
 <?php if (!empty($useSearchableSelects)): ?>
-<script src="assets/searchable-select.js?v=1" defer></script>
+<script src="assets/searchable-select.js?v=2" defer></script>
 <?php endif; ?>
 <script src="assets/page-back.js?v=1" defer></script><style>:root{--primary:<?=e($b['primary_color'])?>;--accent:<?=e($b['accent_color'])?>;--primary-soft:<?=e($b['primary_soft_color']??'#eaf2ff')?>}</style></head><body class="<?=$isCustomer?'customer-body':($user?'admin-body':'auth-body')?>">
 <?php if($user): ?><div class="app-shell <?=$isCustomer?'customer-shell':''?>">

@@ -12,6 +12,15 @@
     }
     if (select.required) control.attr('aria-required', 'true');
 
+    // A wrapping label otherwise forwards Select2's click to the native select.
+    for (const label of select.labels) {
+      label.addEventListener('click', event => {
+        if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea')) return;
+        event.preventDefault();
+        if (!control[0].contains(event.target)) picker.select2('open');
+      });
+    }
+
     picker.on('select2:open', () => {
       const search = document.querySelector('.select2-container--open .select2-search__field');
       if (search) search.placeholder = select.dataset.searchableSelect;

@@ -1,3 +1,8 @@
+select[data-searchable-select].select2-hidden-accessible {
+    min-height: 0;
+    pointer-events: none;
+}
+
 .field > .select2-container {
     min-width: 0;
 }
