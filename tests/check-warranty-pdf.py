@@ -14,7 +14,7 @@ for name in ['active','last-day','expired','none','nonfinal-8','long-active']:
     expected=cases[name]['expected']
     check('34 PDF catatan '+name,expected in text if expected else 'Masa garansi' not in text)
     check('34 PDF A4 '+name,all(abs(float(page.mediabox.width)-595.28)<2 and abs(float(page.mediabox.height)-841.89)<2 for page in doc.pages))
-    check('34 PDF tidak mencetak toolbar '+name,all(label not in text for label in ['Hapus invoice','Cetak invoice','Detail servis','Cetak lewat menu browser']))
+    check('34 PDF tidak mencetak toolbar '+name,all(label not in text for label in ['Hapus Nota Service','Cetak Nota Service','Detail servis','Cetak lewat menu browser']))
     check('34 PDF identitas dan footer '+name,'Faeyza Elektronik Service' in text and 'Dokumen ini diterbitkan' in text)
     check('34 PDF panjang halaman '+name,len(doc.pages)>1 if name=='long-active' else len(doc.pages)==1)
     if name=='long-active':check('34 PDF teks panjang tidak terpotong',all(re.search(r'AKHIR-\s*'+field,text) for field in ['ADDRESS','COMPLAINT','NOTES','TECHNICIAN_NOTES']))

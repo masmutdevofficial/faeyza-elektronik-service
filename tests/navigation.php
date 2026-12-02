@@ -14,6 +14,13 @@ foreach ($adminPages as [$page,$params]) {
     $result=$bookingAdmin->request($page,'GET',[],$params);
     check($result['code']===200&&preg_match('~'.preg_quote($profileLink,'~').'[^"]*'.preg_quote($profileQuery,'~').'">'.preg_quote(e($profileName),'~').'~',$result['body'])===1&&substr_count($result['body'],'data-page-back ')===1,'45 tautan profil dan tombol kembali pada '.$page);
 }
+foreach (['admin'=>$bookingAdmin,'konsumen'=>$bookingClient] as $role=>$client) {
+    $notaList=$client->request('invoices');
+    check($notaList['code']===200
+        && str_contains($notaList['body'],'<h1>Nota Service</h1>')
+        && preg_match('~<a\b[^>]*href="[^"]*page=invoices"[^>]*>(?:(?!</a>).)*Nota Service(?:(?!</a>).)*</a>~s',$notaList['body'])===1,
+        '50 menu dan judul Nota Service untuk '.$role);
+}
 $profile=$bookingAdmin->request('customer','GET',[],['id'=>$profileId]);
 check($profile['code']===200&&str_contains($profile['body'],'Riwayat servis'),'45 profil konsumen menampilkan kontak dan riwayat');
 $ownInvoice=$bookingClient->request('invoice','GET',[],['id'=>$bookingId]);

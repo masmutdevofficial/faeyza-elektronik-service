@@ -81,7 +81,7 @@ export async function runBrowserE2E({tab,viewport,fixture,save,base='http://127.
     check('13 submit TV berhasil',(await currentUrl()).includes('success'));
     const invoice=await text('h1');check('13 format invoice otomatis',/^NS-\d{8}-\d{3,}$/.test(invoice));
     const orderId=new URL(await currentUrl()).searchParams.get('id');
-    await link('Cetak invoice');check('13 invoice awal biaya -',(await text('[data-testid="total-cost"]'))==='-');
+    await link('Cetak Nota Service');check('13 invoice awal biaya -',(await text('[data-testid="total-cost"]'))==='-');
     check('14 invoice awal tanpa tanda tangan',await tab.playwright.locator('[data-testid="workshop-signature"]').count()===0);
     check('10 tombol cetak tersedia',await tab.playwright.locator('[data-print]').isVisible());
     check('12 invoice mobile tanpa overflow',await tab.playwright.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await save('invoice-mobile-initial.jpg');
@@ -108,7 +108,7 @@ export async function runBrowserE2E({tab,viewport,fixture,save,base='http://127.
     check('14 tanda tangan kembali dan gambar termuat',await tab.playwright.evaluate(()=>document.querySelector('[data-testid="workshop-signature"]')?.naturalWidth>0));await save('invoice-signature-desktop.jpg');
     await goto('part&id='+partId);check('07 histori stok memuat tipe penerimaan dan penggunaan',(await text('tbody')).includes('Stok masuk: Tipe sparepart: 470 uF 25 V')&&(await text('tbody')).includes('Penyesuaian penggunaan'));await save('stock-history-desktop.jpg');
     await click('Keluar');await login(phone);await goto('invoices');await fill('q',invoice);await click('Cari');check('13 konsumen mencari invoice sendiri',(await text('.service-cards')).includes(invoice)&&(await text('.service-cards')).includes('Selesai'));
-    await link('Lihat invoice '+invoice);check('13 invoice final Rp150.000',(await text('[data-testid="total-cost"]'))==='Rp150.000');check('13 invoice memuat garansi',(await text('main')).includes(warrantyDate.split('-').reverse().join('/')));check('14 konsumen melihat tanda tangan yang dipilih admin',await tab.playwright.locator('[data-testid="workshop-signature"]').count()===1);await save('invoice-final-desktop.jpg');
+    await link('Lihat Nota Service '+invoice);check('13 invoice final Rp150.000',(await text('[data-testid="total-cost"]'))==='Rp150.000');check('13 invoice memuat garansi',(await text('main')).includes(warrantyDate.split('-').reverse().join('/')));check('14 konsumen melihat tanda tangan yang dipilih admin',await tab.playwright.locator('[data-testid="workshop-signature"]').count()===1);await save('invoice-final-desktop.jpg');
     await goto('dashboard');await link('Pengaturan akun');
     check('18 pelanggan dapat membuka pengaturan akun',(await currentUrl()).includes('page=account'));
     check('18 form pelanggan meminta password saat ini dan minimum enam',await tab.playwright.evaluate(()=>!!document.querySelector('[name="current_password"]')&&document.querySelector('[name="new_password"]').minLength===6&&!document.querySelector('[name="phone"]')));

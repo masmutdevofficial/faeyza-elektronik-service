@@ -15,7 +15,7 @@ export async function verifyInvoiceFilterProduction({tab,viewport,save,base='htt
   const href=await tab.playwright.locator('tbody .table-primary').first().getAttribute('href');const id=new URL(href,base).searchParams.get('id');
   await tab.goto(base+'index.php?page=invoice&id='+id);await tab.ax.get();
   check('Produksi invoice memakai modul cetak mandiri versi baru',await tab.playwright.locator('script[src="assets/invoice-print.js?v=1"]').count()===1&&await tab.playwright.locator('script[src^="assets/app.js"]').count()===0);
-  check('Produksi tombol Cetak invoice aktif',await tab.playwright.getByRole('button',{name:'Cetak invoice',exact:true}).isEnabled());
+  check('Produksi tombol Cetak invoice aktif',await tab.playwright.getByRole('button',{name:'Cetak Nota Service',exact:true}).isEnabled());
   await tab.playwright.getByText('Cetak lewat menu browser',{exact:true}).click();await tab.ax.get();
   check('Produksi bantuan cetak dapat dibuka',await tab.playwright.locator('.print-help[open]').count()===1&&(await tab.playwright.locator('.print-help').innerText()).includes('Bagikan'));
   for(const width of [375,768,1440]) {

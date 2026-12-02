@@ -24,9 +24,9 @@ foreach([$purgeClient,$purgePeer] as $client)foreach(['GET','POST'] as $verb)
     check($client->request('invoice-delete',$verb,$verb==='POST'?['csrf'=>$client->form('dashboard'),'confirm'=>'1','revision'=>'1']:[],['id'=>$purgePending])['code']===403,'33 pelanggan tidak dapat menghapus invoice '.$verb);
 rejects(fn()=>RecordDeletion::purgeInvoice($purgePending,$purgeRevision($purgePending),$purgeOwner),'33 domain hapus invoice menolak pelanggan');
 rejects(fn()=>RecordDeletion::purgeCustomer((int)$purgeOwner['customer_id'],$purgeOwner),'33 domain hapus akun menolak pelanggan');
-check(!str_contains($purgeClient->request('invoice','GET',[],['id'=>$purgePending])['body'],'Hapus invoice'),'33 tombol hapus invoice tersembunyi untuk pelanggan');
+check(!str_contains($purgeClient->request('invoice','GET',[],['id'=>$purgePending])['body'],'Hapus Nota Service'),'33 tombol hapus invoice tersembunyi untuk pelanggan');
 foreach([$webOrder,$purgePending] as $oid)check(str_contains($purgeAdmin->request('invoice','GET',[],['id'=>$oid])['body'],'page=invoice-delete'),'33 tombol hapus tersedia untuk invoice lama maupun baru');
-check(str_contains($purgeAdmin->request('invoices','GET',[],['q'=>$purgeInvoice])['body'],'Hapus invoice '.$purgeInvoice),'33 daftar invoice menyediakan tombol hapus');
+check(str_contains($purgeAdmin->request('invoices','GET',[],['q'=>$purgeInvoice])['body'],'Hapus Nota Service '.$purgeInvoice),'33 daftar invoice menyediakan tombol hapus');
 $purgeParams=['id'=>$purgePending];$purgePage=$purgeAdmin->request('invoice-delete','GET',[],$purgeParams);
 check($purgePage['code']===200&&str_contains($purgePage['body'],'Tidak bisa dipulihkan')&&stock($purgePart)===14,'33 GET konfirmasi invoice tidak mengubah data');
 $purgeData=['csrf'=>$purgeAdmin->form('invoice-delete',$purgeParams),'confirm'=>'1','revision'=>$purgeRevision($purgePending)];

@@ -32,14 +32,14 @@ export async function runInvoiceFilter({tab,viewport,fixture,filterFixture,save,
     }
     await goto('invoice&id='+filterFixture.orders.Selesai);await tab.ax.get();
     check('28 halaman invoice memuat modul cetak terpisah',await tab.playwright.evaluate(()=>!!document.querySelector('script[src="assets/invoice-print.js?v=1"]')&&!document.querySelector('script[src^="assets/app.js"]')));
-    check('28 tombol cetak dapat dipakai admin',await tab.playwright.getByRole('button',{name:'Cetak invoice',exact:true}).isEnabled());
+    check('28 tombol cetak dapat dipakai admin',await tab.playwright.getByRole('button',{name:'Cetak Nota Service',exact:true}).isEnabled());
     await tab.playwright.getByText('Cetak lewat menu browser',{exact:true}).click();await tab.ax.get();check('28 bantuan alternatif cetak dapat dibuka',(await tab.playwright.locator('[data-print-help]').innerText()).includes('Bagikan'));
     await tab.playwright.expectNavigation(()=>tab.playwright.getByRole('link',{name:'Detail servis',exact:true}).click(),{waitUntil:'domcontentloaded'});await tab.ax.get();
     await tab.playwright.expectNavigation(()=>tab.playwright.getByRole('button',{name:'Keluar',exact:true}).click(),{waitUntil:'domcontentloaded'});await tab.playwright.waitForURL(base+'admin/',{waitUntil:'domcontentloaded'});
     await goto('login');await tab.playwright.locator('[name="phone"]').fill(filterFixture.phone);await tab.playwright.locator('[name="password"]').fill(fixture.password);
     await tab.playwright.expectNavigation(()=>tab.playwright.getByRole('button',{name:'Masuk',exact:true}).click(),{waitUntil:'domcontentloaded'});await tab.playwright.waitForURL(base+'index.php?page=dashboard',{waitUntil:'domcontentloaded'});
     await goto('invoices&q=Filter+QA');await select('Selesai','invoices');check('27 filter pelanggan otomatis dan hanya status pilihan',await only('Selesai')&&await tab.playwright.locator('main .badge').count()===1);
-    await goto('invoice&id='+filterFixture.orders.Selesai);await tab.ax.get();check('28 pemilik pelanggan dapat membuka invoice dengan tombol cetak',await tab.playwright.getByRole('button',{name:'Cetak invoice',exact:true}).isEnabled());
+    await goto('invoice&id='+filterFixture.orders.Selesai);await tab.ax.get();check('28 pemilik pelanggan dapat membuka invoice dengan tombol cetak',await tab.playwright.getByRole('button',{name:'Cetak Nota Service',exact:true}).isEnabled());
     check('27/28 tidak ada error JavaScript',(await tab.dev.logs({levels:['error'],limit:50})).length===0);
     return results;
   } catch(error) {error.results=results;throw error;}

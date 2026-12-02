@@ -1,6 +1,6 @@
 <?php
 $b=brand();
-$title='No. Nota '.$order['invoice_number'];
+$title='Nota Service '.$order['invoice_number'];
 $accessories=json_decode($order['accessories'],true);
 $warrantyDate=Orders::isComplete($order)?($order['warranty_date']??null):null;
 $warrantyExpired=$warrantyDate && $warrantyDate<Clock::today();
@@ -32,7 +32,7 @@ if (!$pdfLayout) {
     <?php if ($pdfLayout): ?>
     <style><?php readfile(ROOT.'/views/invoice-pdf.css'); readfile(ROOT.'/public/assets/payment.css'); ?></style>
     <?php else: ?>
-    <link rel="stylesheet" href="assets/invoice.css?v=8">
+    <link rel="stylesheet" href="assets/invoice.css?v=9">
     <link rel="stylesheet" href="assets/print.css">
     <link rel="stylesheet" href="assets/payment.css">
     <script src="assets/invoice-print.js?v=1" defer></script>
@@ -45,8 +45,8 @@ if (!$pdfLayout) {
 <div class="print-toolbar">
     <?=page_back(url('order',['id'=>$order['id']]),'button secondary')?>
     <a class="button secondary" href="<?=e(url('order',['id'=>$order['id']]))?>"><?=mdi('arrow-left')?> Detail servis</a>
-    <span>Nota service / Invoice · A4</span>
-    <button type="button" class="button" data-print><?=mdi('printer-outline')?> Cetak invoice</button>
+    <span>Nota Service · A4</span>
+    <button type="button" class="button" data-print><?=mdi('printer-outline')?> Cetak Nota Service</button>
     <?php if (!empty($pdfAvailable)): ?>
         <a class="button secondary" data-invoice-download download="<?=e(InvoicePdf::filename($order))?>" href="<?=e(url('invoice-pdf',['id'=>$order['id']]))?>">Unduh PDF</a>
         <button type="button" class="button secondary" data-invoice-share hidden>Bagikan PDF</button>
@@ -54,7 +54,7 @@ if (!$pdfLayout) {
     <a class="button secondary" href="<?=e($shareUrl)?>" target="_blank" rel="noopener noreferrer">Ringkasan WhatsApp</a>
     <?php if($isAdmin): ?>
         <a class="button secondary" href="<?=e(url('order',['id'=>$order['id']]))?>#service-parts">Kelola sparepart</a>
-        <a class="button danger-outline" href="<?=e(url('invoice-delete',['id'=>$order['id']]))?>"><?=mdi('delete-outline')?> Hapus invoice</a>
+        <a class="button danger-outline" href="<?=e(url('invoice-delete',['id'=>$order['id']]))?>"><?=mdi('delete-outline')?> Hapus Nota Service</a>
     <?php endif; ?>
     <details class="print-help" data-print-help><summary>Cetak lewat menu browser</summary><p>Di HP: menu ⋮ → Bagikan → Cetak. Di komputer: Ctrl+P atau ⌘+P.</p></details>
     <p class="print-help" data-invoice-share-status role="status" hidden></p>
@@ -78,8 +78,8 @@ if (!$pdfLayout) {
         </div>
     </header>
     <div class="nota-meta">
-        <span>No. Nota : <strong><?=e($order['invoice_number'])?></strong></span>
         <span>Tanggal masuk : <strong><?=e(human_date($order['received_date']))?></strong></span>
+        <span class="nota-number">No. Nota : <strong><?=e($order['invoice_number'])?></strong></span>
     </div>
     <table class="nota-table nota-intake" aria-label="Data penerimaan servis">
         <colgroup><col style="width:32%"><col style="width:37%"><col style="width:31%"></colgroup>

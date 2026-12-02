@@ -10,6 +10,9 @@ $render=function(array $changes,string $today,string $role='admin')use($base){
     putenv('TEST_DATE='.$today);$order=array_replace($base,$changes);$user=['role'=>$role];
     ob_start();require ROOT.'/views/invoice.php';return ob_get_clean();
 };
+$nota=$render([],'2026-11-21','customer');
+$check(str_contains($nota,'<title>Nota Service '.$base['invoice_number']),'50 judul dokumen memakai Nota Service');
+$check((bool)preg_match('~<div class="nota-meta">\s*<span>Tanggal masuk.*?</span>\s*<span class="nota-number">No\. Nota~s',$nota),'50 urutan tanggal masuk dan nomor nota');
 $scenarios=[
     ['active',[],'2026-11-21','Masa garansi layanan tersedia sampai 21/12/2026.','active'],
     ['last-day',[],'2026-12-21','Masa garansi layanan tersedia sampai 21/12/2026.','active'],

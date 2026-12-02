@@ -12,8 +12,9 @@ p { margin: 0; }
 .nota-subtitle, .nota-phone { font-weight: bold; }
 .nota-document { width: 30%; padding-left: 10px; }
 .nota-document h2 { margin: 6px 0 0; padding: 12px 4px; background: #a4c8f2; border: 1px solid #80aaca; text-align: center; font-size: 11pt; }
-.nota-meta { margin-bottom: 7px; font-size: 8pt; }
-.nota-meta span { display: inline-block; margin-right: 20px; }
+.nota-meta { display: table; width: 100%; table-layout: fixed; margin-bottom: 7px; font-size: 8pt; }
+.nota-meta span { display: table-cell; }
+.nota-meta .nota-number { text-align: right; overflow-wrap: break-word; }
 .nota-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5pt; }
 .nota-table th, .nota-table td { border: 1px solid #424a53; padding: 5px 7px; }
 .nota-table th { text-align: center; background: #a4c8f2; }

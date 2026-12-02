@@ -128,7 +128,7 @@ if ($page==='invoice-delete') {
         try {
             if (($_POST['confirm']??'')!=='1') throw new ValidationException('Centang konfirmasi penghapusan.');
             RecordDeletion::purgeInvoice($id,Validate::integer($_POST['revision']??'',1),$user);
-            flash('Invoice dan data servis berhasil dihapus permanen.'); redirect('invoices');
+            flash('Nota service dan data servis berhasil dihapus permanen.'); redirect('invoices');
         } catch(ValidationException $e) { $error=$e->getMessage(); http_response_code(422); }
     }
     render('invoice-delete',compact('order','error')); return;
