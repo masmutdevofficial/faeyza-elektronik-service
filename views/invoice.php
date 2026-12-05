@@ -48,13 +48,14 @@ if (!$pdfLayout) {
     <?php if ($pdfLayout): ?>
     <style><?php readfile(ROOT.'/views/invoice-pdf.css'); readfile(ROOT.'/public/assets/payment.css'); ?></style>
     <?php else: ?>
-    <link rel="stylesheet" href="assets/invoice.css?v=10">
+    <link rel="stylesheet" href="assets/invoice.css?v=11">
     <link rel="stylesheet" href="assets/print.css">
     <link rel="stylesheet" href="assets/payment.css">
     <script src="assets/invoice-print.js?v=1" defer></script>
     <script src="assets/page-back.js?v=1" defer></script>
     <?php if (!empty($pdfAvailable)): ?><script src="assets/invoice-share.js?v=1" defer></script><?php endif; ?>
     <?php endif; ?>
+    <style<?=$pdfLayout ? '' : ' media="print"'?>><?php readfile(ROOT.'/views/invoice-print-layout.css'); ?></style>
 </head>
 <body class="invoice-body">
 <?php if (!$pdfLayout): ?>
@@ -141,7 +142,12 @@ if (!$pdfLayout) {
             </td>
             <td data-heading="Biaya" class="nota-cost-cell">
                 <?php $renderFields('cost', ['Jasa dan sparepart' => '-', 'Pengecekan' => '-']); ?>
-                <div class="nota-cost-total"><span>Total biaya keseluruhan</span><strong data-testid="total-cost"><?=e(money($order['total_cost']))?></strong></div>
+                <table class="nota-cost-total">
+                    <tbody><tr>
+                        <th scope="row">Total biaya keseluruhan</th>
+                        <td><strong data-testid="total-cost"><?=e(money($order['total_cost']))?></strong></td>
+                    </tr></tbody>
+                </table>
                 <div class="nota-payment"><?=payment_badge($order)?></div>
                 <?php if($order['total_cost']===null): ?><p class="nota-unset">Biaya belum ditetapkan oleh admin.</p><?php endif; ?>
             </td>

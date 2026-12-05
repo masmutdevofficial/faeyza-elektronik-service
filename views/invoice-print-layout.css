@@ -1,0 +1,29 @@
+/* Physical line spacing shared by browser print and Dompdf. */
+.nota-table, .nota-notes { font-size: 8.25pt; line-height: 12pt; }
+.nota-table > thead > tr > th { padding: 3.75pt 5.25pt; font-size: inherit; line-height: 11.5pt; }
+.nota-intake { margin-bottom: 17pt; }
+.nota-work { margin-bottom: 14pt; }
+.nota-intake > tbody > tr > td, .nota-work > tbody > tr > td {
+    height: auto;
+    padding: 8pt 5.25pt;
+    line-height: 12pt;
+}
+
+.nota-fields { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: inherit; }
+.nota-fields th, .nota-fields td { padding: 0 0 1.5pt; vertical-align: top; line-height: 12pt; }
+.nota-fields tr:last-child > * { padding-bottom: 0; }
+.nota-fields th { width: 29%; padding-right: 2.5pt; text-align: left; font-weight: normal; }
+.nota-fields .nota-field-separator { width: 4%; }
+.nota-fields-customer th { width: 22%; }
+.nota-fields-device th { width: 35%; }
+.nota-fields-cost th { width: 34%; }
+
+.nota-cost-total { width: 100%; border-collapse: collapse; margin-top: 20pt; font-size: inherit; }
+.nota-cost-total th, .nota-cost-total td { padding: 0; vertical-align: baseline; }
+.nota-cost-total th { padding-right: 7.5pt; text-align: left; }
+.nota-cost-total td { text-align: right; white-space: nowrap; }
+.nota-cost-total strong { font-size: 12pt; }
+
+.nota-notes { min-height: 0; padding: 7.5pt 5.25pt; margin-bottom: 15pt; }
+.nota-notes p { margin: 0 0 3.75pt; line-height: 12pt; }
+.nota-notes .nota-warranty { margin-top: 6pt; }

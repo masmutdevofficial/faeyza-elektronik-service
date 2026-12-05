@@ -15,30 +15,18 @@ p { margin: 0; }
 .nota-meta { display: table; width: 100%; table-layout: fixed; margin-bottom: 7px; font-size: 8pt; }
 .nota-meta span { display: table-cell; }
 .nota-meta .nota-number { text-align: right; overflow-wrap: break-word; }
-.nota-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5pt; }
+.nota-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .nota-table > thead > tr > th, .nota-table > tbody > tr > td { border: 1px solid #424a53; padding: 5px 7px; }
 .nota-table > thead > tr > th { text-align: center; background: #a4c8f2; }
 .nota-table td { vertical-align: top; }
 .nota-table td, .nota-notes { overflow-wrap: break-word; }
-.nota-intake, .nota-work { margin-bottom: 14px; }
+.nota-intake, .nota-work { page-break-inside: avoid; }
 .nota-intake > thead > tr > th:first-child { width: 32%; }
 .nota-intake > thead > tr > th:nth-child(2) { width: 37%; }
 .nota-intake > thead > tr > th:last-child { width: 31%; }
-.nota-intake > tbody > tr > td { height: 66px; }
-/* Dompdf uses percentage widths for fixed-layout table columns. */
-.nota-fields{width:100%;border-collapse:collapse;table-layout:fixed;font-size:inherit}
-.nota-fields th,.nota-fields td{padding:0 0 .2em;vertical-align:top}
-.nota-fields th{width:29%;text-align:left;font-weight:normal;padding-right:.35em}
-.nota-fields .nota-field-separator{width:4%}
-.nota-fields-customer th{width:22%}
-.nota-fields-device th{width:35%}
-.nota-fields-cost th{width:34%}
-.nota-cost-total { margin-top: 14px; font-weight: bold; }
-.nota-cost-total span { display: inline-block; margin-right: 8px; }
-.nota-cost-total strong { display: inline-block; font-size: 11pt; }
 .nota-unset { margin-top: 3px; font-size: 8pt; color: #5a6570; }
-.nota-notes { border: 1px solid #424a53; padding: 7px; margin-bottom: 14px; font-size: 8.5pt; }
-.nota-notes p { margin: 0 0 5px; orphans: 2; widows: 2; }
+.nota-notes { border: 1px solid #424a53; }
+.nota-notes p { orphans: 2; widows: 2; }
 .nota-notes p:last-child { margin-bottom: 0; }
 .nota-notes .nota-note-line{position:relative;padding-left:7em}
 .nota-note-label{position:absolute;top:0;left:0;width:7em;white-space:nowrap}

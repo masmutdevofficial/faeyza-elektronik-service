@@ -42,7 +42,10 @@ body.invoice-body{margin:0;background:#edf0f3;color:var(--nota-ink);font:12px Ar
 .nota-fields-cost th{width:9.8em}
 .nota-work{margin-bottom:18px}
 .nota-work>tbody>tr>td{height:130px}
-.nota-cost-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:27px;font-weight:bold}
+.nota-cost-total{width:100%;border-collapse:collapse;margin-top:27px}
+.nota-cost-total th,.nota-cost-total td{padding:0;vertical-align:baseline}
+.nota-cost-total th{text-align:left;padding-right:10px}
+.nota-cost-total td{text-align:right;white-space:nowrap}
 .nota-cost-total strong{white-space:nowrap;font-size:16px}
 .nota-unset{font-size:10px;color:#5a6570;margin-top:6px!important}
 .nota-notes{border:1px solid var(--nota-line);padding:10px 7px;min-height:49px;margin-bottom:20px;font-size:11px}

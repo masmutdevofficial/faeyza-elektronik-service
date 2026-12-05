@@ -32,6 +32,8 @@ final class InvoicePdf
         $options->setIsRemoteEnabled(false);
         $options->setIsPhpEnabled(false);
         $options->setIsJavascriptEnabled(false);
+        // Normalize DejaVu Sans line boxes to the CSS line height used for browser printing.
+        $options->setFontHeightRatio(0.86);
 
         $pdf = new Dompdf\Dompdf($options);
         $pdf->setBasePath(ROOT.'/public/');
