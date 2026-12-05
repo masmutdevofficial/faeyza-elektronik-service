@@ -28,26 +28,29 @@ body.invoice-body{margin:0;background:#edf0f3;color:var(--nota-ink);font:12px Ar
 .nota-meta{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:10px}
 .nota-meta .nota-number{text-align:right;overflow-wrap:anywhere}
 .nota-table{width:100%;border:1px solid var(--nota-line);border-collapse:collapse;table-layout:fixed;text-align:left;white-space:normal;font-size:11px}
-.nota-table th{background:var(--nota-blue);border:1px solid var(--nota-line);padding:5px 7px;color:#111;text-align:center;font-size:11px;font-weight:700;letter-spacing:0}
-.nota-table td{padding:13px 7px;border:1px solid var(--nota-line);vertical-align:top;line-height:1.5;overflow-wrap:anywhere}
+.nota-table>thead>tr>th{background:var(--nota-blue);border:1px solid var(--nota-line);padding:5px 7px;color:#111;text-align:center;font-size:11px;font-weight:700;letter-spacing:0}
+.nota-table>tbody>tr>td{padding:13px 7px;border:1px solid var(--nota-line);vertical-align:top;line-height:1.5;overflow-wrap:anywhere}
 .nota-table td p{margin:0 0 4px}
 .nota-intake{margin-bottom:23px}
-.nota-intake tbody td{height:113px}
-.nota-contact-phone{margin-top:15px!important}
-.nota-fields{margin:0}
-.nota-fields>div{display:grid;grid-template-columns:100px minmax(0,1fr);gap:3px;align-items:baseline;margin:0 0 3px}
-.nota-fields dt,.nota-fields dd{margin:0;min-width:0}
-.nota-fields dd:before{content:': ';white-space:pre}
+.nota-intake>tbody>tr>td{height:113px}
+.nota-fields{width:100%;border-collapse:collapse;table-layout:fixed;font-size:inherit}
+.nota-fields th,.nota-fields td{padding:0 0 .2em;vertical-align:top}
+.nota-fields th{width:8em;text-align:left;font-weight:normal;padding-right:.35em}
+.nota-fields .nota-field-separator{width:1em}
+.nota-fields-customer th{width:4.6em}
+.nota-fields-device th{width:7.5em}
+.nota-fields-cost th{width:9.8em}
 .nota-work{margin-bottom:18px}
-.nota-work tbody td{height:130px}
-.nota-work .nota-fields>div{grid-template-columns:107px minmax(0,1fr)}
-.nota-cost-lines>div{grid-template-columns:135px minmax(0,1fr)!important}
+.nota-work>tbody>tr>td{height:130px}
 .nota-cost-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:27px;font-weight:bold}
 .nota-cost-total strong{white-space:nowrap;font-size:16px}
 .nota-unset{font-size:10px;color:#5a6570;margin-top:6px!important}
 .nota-notes{border:1px solid var(--nota-line);padding:10px 7px;min-height:49px;margin-bottom:20px;font-size:11px}
 .nota-notes p{margin:0 0 5px;line-height:1.5}
 .nota-notes p:last-child{margin-bottom:0}
+.nota-notes .nota-note-line{padding-left:7em;text-indent:-7em}
+.nota-note-label{display:inline-block;width:7em;text-indent:0;white-space:nowrap}
+.nota-note-label>strong{display:inline-block;width:6em}
 .nota-notes .nota-warranty{margin-top:8px;padding-left:8px;border-left:3px solid #13568d;break-inside:avoid;font-weight:bold;color:#13568d}
 .nota-notes .nota-warranty[data-warranty-status="expired"]{border-left-color:#ad243a;color:#ad243a}
 .nota-bottom{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -67,11 +70,11 @@ body.invoice-body{margin:0;background:#edf0f3;color:var(--nota-ink);font:12px Ar
  .nota-logo img{height:100px}.nota-business{padding:0}.nota-business h1{font-size:15px}.nota-business p{font-size:10px}.nota-business .nota-phone{font-size:11px}
  .nota-document{grid-column:1/-1;padding:0;flex-direction:row;align-items:center;gap:12px}.nota-document p{margin:0}.nota-document h2{padding:12px 14px;font-size:14px}
  .nota-meta{flex-direction:column;gap:4px;margin-bottom:12px}
- .nota-intake thead,.nota-work thead{display:none}
- .nota-intake,.nota-work,.nota-intake tbody,.nota-work tbody,.nota-intake tr,.nota-work tr{display:block;width:100%}
- .nota-intake td,.nota-work td{display:block;width:100%;height:auto!important;padding:0 10px 12px;border-top:0}
- .nota-intake td:before,.nota-work td:before{content:attr(data-heading);display:block;background:var(--nota-blue);font-weight:bold;text-align:center;border-top:1px solid var(--nota-line);border-bottom:1px solid var(--nota-line);margin:0 -10px 10px;padding:6px}
- .nota-contact-phone{margin-top:10px!important}.nota-fields>div,.nota-work .nota-fields>div{grid-template-columns:100px minmax(0,1fr)}
+ .nota-intake>thead,.nota-work>thead{display:none}
+ .nota-intake,.nota-work,.nota-intake>tbody,.nota-work>tbody,.nota-intake>tbody>tr,.nota-work>tbody>tr{display:block;width:100%}
+ .nota-intake>tbody>tr>td,.nota-work>tbody>tr>td{display:block;width:100%;height:auto!important;padding:0 10px 12px;border-top:0}
+ .nota-intake>tbody>tr>td:before,.nota-work>tbody>tr>td:before{content:attr(data-heading);display:block;background:var(--nota-blue);font-weight:bold;text-align:center;border-top:1px solid var(--nota-line);border-bottom:1px solid var(--nota-line);margin:0 -10px 10px;padding:6px}
+ .nota-intake .nota-fields th,.nota-work .nota-fields th{width:9.8em}
  .nota-bottom{grid-template-columns:1fr;gap:16px}.nota-signatures td{height:110px}.nota-footer{line-height:1.5}
 }
 .print-toolbar{flex-wrap:wrap}.print-help{flex-basis:100%;min-width:0;font-size:12px;color:#5b6470}.print-help summary{cursor:pointer;display:list-item}.print-help p{margin:8px 0 0;line-height:1.6;overflow-wrap:anywhere}

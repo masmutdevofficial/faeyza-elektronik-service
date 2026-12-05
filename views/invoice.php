@@ -8,6 +8,22 @@ $isAdmin=($user['role']??null)==='admin';
 $pdfLayout=$pdfLayout??false;
 $extendedAddress=$pdfLayout && (mb_strlen($order['address'])>320 || substr_count($order['address'],"\n")>5);
 $extendedComplaint=$pdfLayout && (mb_strlen($order['complaint'])>320 || substr_count($order['complaint'],"\n")>5);
+// Fields receive escaped HTML so line breaks and the admin profile link can be retained.
+$renderFields = static function (string $group, array $fields): void {
+    ?>
+    <table class="nota-fields nota-fields-<?=e($group)?>">
+        <tbody>
+            <?php foreach ($fields as $label => $valueHtml): ?>
+            <tr>
+                <th scope="row"><?=e($label)?></th>
+                <td class="nota-field-separator" aria-hidden="true">:</td>
+                <td><?=$valueHtml?></td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php
+};
 if (!$pdfLayout) {
     $shareLines=[
         $b['name'], 'No. Nota '.$order['invoice_number'],
@@ -32,7 +48,7 @@ if (!$pdfLayout) {
     <?php if ($pdfLayout): ?>
     <style><?php readfile(ROOT.'/views/invoice-pdf.css'); readfile(ROOT.'/public/assets/payment.css'); ?></style>
     <?php else: ?>
-    <link rel="stylesheet" href="assets/invoice.css?v=9">
+    <link rel="stylesheet" href="assets/invoice.css?v=10">
     <link rel="stylesheet" href="assets/print.css">
     <link rel="stylesheet" href="assets/payment.css">
     <script src="assets/invoice-print.js?v=1" defer></script>
@@ -86,48 +102,52 @@ if (!$pdfLayout) {
         <thead><tr><th scope="col">Data Konsumen</th><th scope="col">Data Perangkat</th><th scope="col">Kelengkapan</th></tr></thead>
         <tbody><tr>
             <td data-heading="Data Konsumen">
-                <p><span>Nama</span> : <?=$isAdmin&&!$pdfLayout?customer_profile_name($order):e($order['customer_name'])?></p>
-                <?php if (!$extendedAddress): ?><p><span>Alamat</span> : <?=nl2br(e($order['address']))?></p><?php endif; ?>
-                <p class="nota-contact-phone"><span>No HP</span> : <?=e($order['contact_phone'])?></p>
+                <?php
+                $customerFields = [
+                    'Nama' => $isAdmin && !$pdfLayout ? customer_profile_name($order) : e($order['customer_name']),
+                ];
+                if (!$extendedAddress) $customerFields['Alamat'] = nl2br(e($order['address']));
+                $customerFields['No HP'] = e($order['contact_phone']);
+                $renderFields('customer', $customerFields);
+                ?>
             </td>
             <td data-heading="Data Perangkat">
-                <dl class="nota-fields">
-                    <div><dt>Nama Barang</dt><dd><?=e($order['item_name'])?></dd></div>
-                    <div><dt>Merk</dt><dd><?=e($order['brand'])?></dd></div>
-                    <div><dt>No. Model</dt><dd><?=e($order['model'])?></dd></div>
-                    <div><dt>Serial Number</dt><dd><?=e($order['serial_number']?:'-')?></dd></div>
-                </dl>
+                <?php $renderFields('device', [
+                    'Nama Barang' => e($order['item_name']),
+                    'Merk' => e($order['brand']),
+                    'No. Model' => e($order['model']),
+                    'Serial Number' => e($order['serial_number'] ?: '-'),
+                ]); ?>
             </td>
             <td data-heading="Kelengkapan"><?=e(implode(', ',is_array($accessories)?$accessories:[])?:'-')?></td>
         </tr></tbody>
     </table>
-    <?php if ($extendedAddress): ?><section class="nota-notes"><p><strong>Alamat :</strong> <?=nl2br(e($order['address']))?></p></section><?php endif; ?>
+    <?php if ($extendedAddress): ?><section class="nota-notes"><p class="nota-note-line"><span class="nota-note-label"><strong>Alamat</strong><span aria-hidden="true">:</span></span><?=nl2br(e($order['address']))?></p></section><?php endif; ?>
     <table class="nota-table nota-work" aria-label="Status dan biaya servis">
         <colgroup><col style="width:50%"><col style="width:50%"></colgroup>
         <thead><tr><th scope="col">Status</th><th scope="col">Biaya</th></tr></thead>
         <tbody><tr>
             <td data-heading="Status">
-                <dl class="nota-fields">
-                    <?php if (!$extendedComplaint): ?><div><dt>Kerusakan</dt><dd><?=nl2br(e($order['complaint']))?></dd></div><?php endif; ?>
-                    <div><dt>Pengerjaan di</dt><dd><?=e($order['location'])?></dd></div>
-                    <div><dt>Status servis</dt><dd><?=e($order['status'])?></dd></div>
-                    <?php if(!empty($order['scheduled_at'])): ?><div><dt>Jadwal booking</dt><dd><?=e(booking_label($order['scheduled_at']))?></dd></div><?php endif; ?>
-                    <div><dt>Selesai service</dt><dd><?=e(human_date(Orders::isComplete($order)?$order['completed_date']:null))?></dd></div>
-                    <div><dt>Garansi sampai</dt><dd><?=e(human_date($warrantyDate))?></dd></div>
-                </dl>
+                <?php
+                $statusFields = [];
+                if (!$extendedComplaint) $statusFields['Kerusakan'] = nl2br(e($order['complaint']));
+                $statusFields['Pengerjaan di'] = e($order['location']);
+                $statusFields['Status servis'] = e($order['status']);
+                if (!empty($order['scheduled_at'])) $statusFields['Jadwal booking'] = e(booking_label($order['scheduled_at']));
+                $statusFields['Selesai service'] = e(human_date(Orders::isComplete($order) ? $order['completed_date'] : null));
+                $statusFields['Garansi sampai'] = e(human_date($warrantyDate));
+                $renderFields('status', $statusFields);
+                ?>
             </td>
             <td data-heading="Biaya" class="nota-cost-cell">
-                <dl class="nota-fields nota-cost-lines">
-                    <div><dt>Jasa dan sparepart</dt><dd>-</dd></div>
-                    <div><dt>Pengecekan</dt><dd>-</dd></div>
-                </dl>
+                <?php $renderFields('cost', ['Jasa dan sparepart' => '-', 'Pengecekan' => '-']); ?>
                 <div class="nota-cost-total"><span>Total biaya keseluruhan</span><strong data-testid="total-cost"><?=e(money($order['total_cost']))?></strong></div>
                 <div class="nota-payment"><?=payment_badge($order)?></div>
                 <?php if($order['total_cost']===null): ?><p class="nota-unset">Biaya belum ditetapkan oleh admin.</p><?php endif; ?>
             </td>
         </tr></tbody>
     </table>
-    <?php if ($extendedComplaint): ?><section class="nota-notes"><p><strong>Kerusakan :</strong> <?=nl2br(e($order['complaint']))?></p></section><?php endif; ?>
+    <?php if ($extendedComplaint): ?><section class="nota-notes"><p class="nota-note-line"><span class="nota-note-label"><strong>Kerusakan</strong><span aria-hidden="true">:</span></span><?=nl2br(e($order['complaint']))?></p></section><?php endif; ?>
     <?php if(($order['show_invoice_parts']??1) && !empty($invoiceParts)): ?>
     <section class="nota-notes" aria-label="Sparepart yang digunakan">
         <p><strong>Sparepart yang digunakan</strong></p>
@@ -139,8 +159,8 @@ if (!$pdfLayout) {
     </section>
     <?php endif; ?>
     <section class="nota-notes" aria-label="Catatan servis">
-        <p><strong>Catatan :</strong> <?=nl2br(e($order['notes']?:'-'))?></p>
-        <?php if($order['technician_notes']!==''): ?><p><strong>Teknisi :</strong> <?=nl2br(e($order['technician_notes']))?></p><?php endif; ?>
+        <p class="nota-note-line"><span class="nota-note-label"><strong>Catatan</strong><span aria-hidden="true">:</span></span><?=nl2br(e($order['notes']?:'-'))?></p>
+        <?php if($order['technician_notes']!==''): ?><p class="nota-note-line"><span class="nota-note-label"><strong>Teknisi</strong><span aria-hidden="true">:</span></span><?=nl2br(e($order['technician_notes']))?></p><?php endif; ?>
         <?php if($warrantyDate): ?><p class="nota-warranty" data-testid="warranty-note" data-warranty-status="<?=$warrantyExpired?'expired':'active'?>"><?=$warrantyExpired?'Masa garansi sudah kadaluwarsa.':'Masa garansi layanan tersedia sampai '.e(human_date($warrantyDate)).'.'?></p><?php endif; ?>
     </section>
     <div class="nota-bottom">
