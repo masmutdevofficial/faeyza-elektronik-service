@@ -271,6 +271,7 @@ try {
     require __DIR__.'/booking-contact-revenue.php';
     require __DIR__.'/order-email.php';
     require __DIR__.'/stock-revenue.php';
+    require __DIR__.'/category-payment-booking-settings.php';
     require __DIR__.'/navigation.php';
     // Fixture untuk browser: hanya testing, password acak tidak ditulis ke laporan.
     Database::query('DELETE FROM login_limits');

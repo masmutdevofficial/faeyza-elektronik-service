@@ -11,7 +11,7 @@ require ROOT.'/views/header.php';
 <div class="page-heading"><h1><?=e($title)?></h1></div>
 <form method="post" class="service-form"><?=csrf()?><input type="hidden" name="submission_key" value="<?=e($data['submission_key']??'')?>"><?php if($editing): ?><input type="hidden" name="revision" value="<?=e($data['revision']??'')?>"><?php endif; ?>
 <?php if($contextLocked): ?><input type="hidden" name="customer_id" value="<?=e($lockedCustomer['id'])?>" data-customer-locked><?php endif; ?>
-<?php $showBooking=!empty($bookingRequested)||!empty($data['booking_date'])||!empty($data['booking_time']); ?>
+<?php if($bookingAvailable): $showBooking=!empty($bookingRequested)||!empty($data['booking_date'])||!empty($data['booking_time']); ?>
 <details class="panel booking-details" <?=$showBooking?'open':''?>>
     <summary><strong>Jadwal booking</strong><?=$bookingRequested?'':'<span>Opsional</span>'?><?=mdi('plus')?></summary>
     <div class="form-grid">
@@ -19,6 +19,7 @@ require ROOT.'/views/header.php';
         <p class="form-note full">Jarak antarbooking minimal 3 jam.</p>
     </div>
 </details>
+<?php endif; ?>
 <section class="panel form-panel"><div class="section-heading"><h2>Perangkat</h2></div><div class="form-grid">
 <?php foreach(['item_name'=>['Nama barang',Orders::ITEMS],'brand'=>['Merk',Orders::BRANDS]] as $key=>[$label,$opts]): $value=$data[$key]??''; $custom=is_string($value)&&$value!==''&&!in_array($value,$opts,true); $customValue=$data[$key.'_custom']??($value!=='Lainnya'&&$custom?$value:''); ?>
 <label class="field"><span id="<?=e($key)?>-label"><?=e($label)?> <b>*</b></span><select id="<?=e($key)?>" name="<?=e($key)?>" required data-searchable-select="Cari <?=e(strtolower($label))?>" data-custom-select="<?=e($key)?>_custom"><option value="">Pilih…</option><?php foreach($opts as $opt): ?><option <?=$value===$opt?'selected':''?>><?=e($opt)?></option><?php endforeach; ?><option value="Lainnya" <?=$custom?'selected':''?>>Lainnya</option></select></label><label class="field custom-field" data-custom-field="<?=e($key)?>_custom" <?=$custom?'':'hidden'?>><span><?=e($label)?> lainnya <b>*</b></span><input name="<?=e($key)?>_custom" value="<?=e($customValue)?>" maxlength="120" <?=$custom?'required':''?>></label>
@@ -44,12 +45,14 @@ require ROOT.'/views/header.php';
 <?php if($adminNew): ?></div></details><?php endif; ?>
 </div></details>
 <?php if($admin): $completionAllowed=Orders::isComplete($data); $completionData=$data; if(!$completionAllowed){$completionData['completed_date']='';$completionData['warranty_date']='';} ?><section class="panel form-panel"><div class="section-heading"><h2>Pengerjaan & biaya</h2></div><div class="form-grid billing-fields"><label class="field"><span>Status servis <b>*</b></span><select name="status" required><?php foreach(Orders::STATUSES as $v): ?><option <?=($data['status']??'Diterima')===$v?'selected':''?>><?=e($v)?></option><?php endforeach; ?></select></label><?php input_field('completed_date','Selesai service',$completionData,'date',$completionAllowed,$completionAllowed?'':'disabled'); input_field('warranty_date','Garansi sampai',$completionData,'date',false,$completionAllowed?'':'disabled'); input_field('total_cost','Total biaya keseluruhan (Rp)',$data,'number',false,'min="0" max="999999999999.99" step="0.01" placeholder="Belum ditetapkan"'); ?>
+<?php if($adminNew): ?>
 <label class="field"><span>Status pembayaran</span>
     <select name="is_paid" class="payment-select" required>
         <option value="0" <?=empty($data['is_paid'])?'selected':''?>>Belum dibayar</option>
         <option value="1" <?=!empty($data['is_paid'])?'selected':''?>>Sudah dibayar</option>
     </select>
 </label>
+<?php endif; ?>
 <label class="field"><span>Nama sparepart pada nota</span>
     <select name="show_invoice_parts">
         <option value="1" <?=($data['show_invoice_parts']??1)?'selected':''?>>Tampilkan</option>

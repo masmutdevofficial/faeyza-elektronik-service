@@ -143,3 +143,4 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
 .page-back{display:inline-flex;align-items:center;gap:7px;min-height:40px}
 .page-back[aria-disabled="true"]{color:var(--muted)}
 .customer-profile-link{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
+.payment-list-action{border:0;background:transparent;color:var(--primary);padding:0;min-height:36px;font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}

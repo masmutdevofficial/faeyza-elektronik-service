@@ -8,7 +8,7 @@ Repository: https://github.com/masmutdevofficial/faeyza-elektronik-service (priv
 - Deploy repository main dengan build strategy **Docker Compose**, lokasi `/docker-compose.yml`, base `/`.
 - Biarkan **Connect to predefined network** nonaktif. Jangan memakai mysql-shared, postgres-shared, atau database aplikasi lain.
 - Compose tidak memiliki `ports`, `container_name`, `external` network/volume, atau mount direktori host. Nama volume diprefix project/resource oleh Docker/Coolify.
-- MariaDB 11.4 khusus dengan database `faeyza_service`, user `faeyza_runtime`, volume `faeyza-db`. Root hanya localhost; runtime memakai SELECT/INSERT/UPDATE pada database tersebut serta DELETE hanya pada enam tabel aplikasi sesuai database/runtime-delete-permissions.sql. Tidak menerima akses root atau kredensial DB lain.
+- MariaDB 11.4 khusus dengan database `faeyza_service`, user `faeyza_runtime`, volume `faeyza-db`. Akun root terbatas ke localhost. Akun runtime memakai SELECT, INSERT, dan UPDATE pada database tersebut, dengan hak DELETE terbatas pada tabel yang tercantum di `database/runtime-delete-permissions.sql`.
 - Secret `SERVICE_PASSWORD_FAEYZADB` dan `SERVICE_PASSWORD_FAEYZAROOT` dibuat dan disimpan Coolify; jangan salin nilainya ke Git atau screenshot.
 - Volume `faeyza-storage` menyimpan session/log aplikasi. Batas runtime web 256 MiB/0.5 CPU; database 384 MiB/0.5 CPU. Build memakai `-j2` untuk mengurangi beban kompilasi.
 - Domain HTTPS diarahkan hanya ke service `web` port internal 80; database tidak mempunyai domain atau publikasi port.
@@ -30,7 +30,7 @@ Masukkan password unik minimal 6 karakter melalui stdin privat ketika diminta. J
 
 ## Verifikasi dan pemeliharaan
 
-Sebelum merilis fitur hapus permanen, backup privat database Faeyza dan jalankan `database/runtime-delete-permissions.sql` memakai administrator **database Faeyza saja**. Script memberi DELETE pada service_order_parts, service_orders, record_events, customers, users, dan login_limits untuk akun faeyza_runtime; tidak memberikan DELETE pada stock_movements atau invoice_sequences. Init container baru sudah mengatur izin tersebut, tetapi volume lama tidak menjalankan ulang init script saat redeploy. Tidak ada penghapusan massal otomatis saat upgrade. Aturan, uji dan langkah shared hosting: [docs/PENGHAPUSAN-DATA.md](docs/PENGHAPUSAN-DATA.md).
+Untuk volume yang sudah ada, buat cadangan privat, jalankan migrasi v10, lalu jalankan `database/runtime-delete-permissions.sql` melalui akun administrator database Faeyza. Skrip ini memberi hak DELETE pada `service_order_parts`, `service_orders`, `record_events`, `customers`, `users`, `login_limits`, dan `spare_part_categories` untuk akun `faeyza_runtime`. Inisialisasi otomatis menerapkan izin ini pada volume baru. Langkah untuk shared hosting ada di [panduan penghapusan data](docs/PENGHAPUSAN-DATA.md).
 
 Migrasi v4 menambahkan `spare_parts.part_type` (teks maksimum 180 karakter, nilai awal kosong untuk data lama). Sebelum merilis kode yang memakai tipe sparepart, backup privat **database Faeyza saja**, lalu jalankan `php bin/migrate.php --only-db=faeyza_service` memakai akun migrasi Faeyza. Target harus sama dengan DB_NAME; jangan mengubah database aplikasi lain atau memberi ALTER kepada akun runtime. Jalankan `php bin/doctor.php` dengan akun runtime setelah migrasi, lalu redeploy resource Faeyza. Stok, SKU, pemakaian, dan histori lama dipertahankan; keterangan pemasok lama tidak diubah menjadi tipe. Prosedur shared hosting dan phpMyAdmin ada di [docs/TIPE-SPAREPART.md](docs/TIPE-SPAREPART.md).
 

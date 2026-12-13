@@ -51,6 +51,14 @@ final class Migrations {
                     Database::query('INSERT INTO schema_migrations(version) VALUES (?)',[9]);
                 });
             }
+            if (!Database::one('SELECT version FROM schema_migrations WHERE version=?',[10])) {
+                foreach (['010_spare_part_categories.sql','010_booking_settings.sql'] as $file) {
+                    Database::connection()->query(file_get_contents(ROOT.'/database/migrations/'.$file));
+                }
+                $category=Database::one('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?',['spare_parts','category_id']);
+                if (!$category) Database::connection()->query(file_get_contents(ROOT.'/database/migrations/010_spare_part_category_link.sql'));
+                Database::query('INSERT INTO schema_migrations(version) VALUES (?)',[10]);
+            }
         } finally { Database::query('SELECT RELEASE_LOCK(?)',[$lock]); }
     }
 }

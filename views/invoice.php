@@ -48,7 +48,7 @@ if (!$pdfLayout) {
     <?php if ($pdfLayout): ?>
     <style><?php readfile(ROOT.'/views/invoice-pdf.css'); readfile(ROOT.'/public/assets/payment.css'); ?></style>
     <?php else: ?>
-    <link rel="stylesheet" href="assets/invoice.css?v=11">
+    <link rel="stylesheet" href="assets/invoice.css?v=12">
     <link rel="stylesheet" href="assets/print.css">
     <link rel="stylesheet" href="assets/payment.css">
     <script src="assets/invoice-print.js?v=1" defer></script>
@@ -70,11 +70,21 @@ if (!$pdfLayout) {
     <?php endif; ?>
     <a class="button secondary" href="<?=e($shareUrl)?>" target="_blank" rel="noopener noreferrer">Ringkasan WhatsApp</a>
     <?php if($isAdmin): ?>
+        <?php
+        if (isset($_SESSION['csrf'],$order['revision'])) {
+            $paymentOrder=$order;
+            $paymentActionUrl=url('invoice',['id'=>$order['id']]);
+            $paymentButtonClass='button secondary';
+            require ROOT.'/views/payment-action.php';
+        }
+        ?>
         <a class="button secondary" href="<?=e(url('order',['id'=>$order['id']]))?>#service-parts">Kelola sparepart</a>
         <a class="button danger-outline" href="<?=e(url('invoice-delete',['id'=>$order['id']]))?>"><?=mdi('delete-outline')?> Hapus Nota Service</a>
     <?php endif; ?>
     <details class="print-help" data-print-help><summary>Cetak lewat menu browser</summary><p>Di HP: menu ⋮ → Bagikan → Cetak. Di komputer: Ctrl+P atau ⌘+P.</p></details>
     <p class="print-help" data-invoice-share-status role="status" hidden></p>
+    <?php if(!empty($error)): ?><p class="invoice-payment-message error" role="alert"><?=e($error)?></p><?php endif; ?>
+    <?php if(isset($_SESSION['flash'])): ?><p class="invoice-payment-message" role="status"><?=e($_SESSION['flash'])?></p><?php unset($_SESSION['flash']); endif; ?>
 </div>
 <?php endif; ?>
 <main class="invoice-paper">

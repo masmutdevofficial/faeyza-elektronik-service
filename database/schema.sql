@@ -65,11 +65,16 @@ CREATE TABLE IF NOT EXISTS service_orders (
  FOREIGN KEY (customer_id) REFERENCES customers(id),
  CONSTRAINT chk_total_cost CHECK (total_cost IS NULL OR total_cost >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS spare_part_categories (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ name VARCHAR(120) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS spare_parts (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
  sku VARCHAR(60) NOT NULL UNIQUE,
  name VARCHAR(150) NOT NULL,
  part_type VARCHAR(180) NOT NULL DEFAULT '',
+ category_id BIGINT UNSIGNED NULL,
  description VARCHAR(2000) NOT NULL DEFAULT '',
  stock INT NOT NULL DEFAULT 0,
  minimum_stock INT NOT NULL DEFAULT 3,
@@ -84,6 +89,7 @@ CREATE TABLE IF NOT EXISTS spare_parts (
  INDEX idx_part_name(name),
  INDEX idx_part_deleted(deleted_at),
  CONSTRAINT fk_part_deleted_by FOREIGN KEY (deleted_by) REFERENCES users(id),
+ CONSTRAINT fk_spare_part_category FOREIGN KEY (category_id) REFERENCES spare_part_categories(id) ON DELETE SET NULL,
  CONSTRAINT chk_stock CHECK (stock >= 0), CONSTRAINT chk_minimum CHECK (minimum_stock >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS service_order_parts (
@@ -130,6 +136,10 @@ CREATE TABLE IF NOT EXISTS login_limits (
  bucket CHAR(64) PRIMARY KEY,
  attempts INT UNSIGNED NOT NULL DEFAULT 0,
  window_started DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS booking_settings (
+ id TINYINT UNSIGNED PRIMARY KEY CHECK (id=1),
+ customer_booking_visible TINYINT NOT NULL DEFAULT 1 CHECK (customer_booking_visible IN (0,1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS email_notification_settings (
  id TINYINT UNSIGNED PRIMARY KEY,

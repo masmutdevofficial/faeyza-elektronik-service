@@ -134,6 +134,16 @@ final class Accounts {
     }
 }
 final class Bookings {
+    public static function customerVisible(): bool {
+        return (int)(Database::one('SELECT customer_booking_visible FROM booking_settings WHERE id=1')['customer_booking_visible']??1)===1;
+    }
+
+    public static function setCustomerVisible(array $data,array $actor): void {
+        Auth::admin($actor);
+        $visible=Validate::integer($data['customer_booking_visible']??null,0,1);
+        self::transaction(fn()=>Database::query('INSERT INTO booking_settings(id,customer_booking_visible) VALUES (1,?) ON DUPLICATE KEY UPDATE customer_booking_visible=?',[$visible,$visible]));
+    }
+
     public static function fromForm(array $data): ?string {
         $date=Validate::date($data['booking_date']??null);
         $time=Validate::text($data,'booking_time',5,false);
@@ -257,6 +267,9 @@ final class Orders {
             if (!$owner || $owner['deleted_at']!==null) throw new ValidationException('Konsumen tidak aktif.');
             $existing=Database::one('SELECT id FROM service_orders WHERE customer_id=? AND submission_key=?',[$customer['id'],$key]);
             if ($existing) return (int)$existing['id'];
+            if ($schedule!==null && $actor['role']==='customer' && !Bookings::customerVisible()) {
+                throw new ValidationException('Booking servis sedang dinonaktifkan.');
+            }
             if ($schedule!==null && $fields['status']!=='Dibatalkan') Bookings::requireAvailable($schedule);
             $date=Clock::today();
             Database::query('INSERT IGNORE INTO invoice_sequences(business_date,last_number) VALUES (?,0)',[$date]);
@@ -297,6 +310,19 @@ final class Orders {
         if ($status!=='Dibatalkan' || $order['status']==='Dibatalkan') return;
         $parts=Database::all('SELECT * FROM service_order_parts WHERE service_order_id=? AND quantity>0 ORDER BY spare_part_id',[$order['id']]);
         foreach ($parts as $part) Inventory::allocateLocked((int)$order['id'],(int)$part['spare_part_id'],0,$actor,'Pengembalian: servis dibatalkan');
+    }
+    public static function changePayment(int $id,array $data,array $actor): void {
+        Auth::admin($actor);
+        $paid=Validate::integer($data['is_paid']??null,0,1);
+        $revision=Validate::integer($data['revision']??null,1);
+        Database::tx(function () use($id,$paid,$revision) {
+            $order=Database::one('SELECT is_paid,total_cost,revision FROM service_orders WHERE id=? FOR UPDATE',[$id]);
+            if (!$order) throw new ValidationException('Nota Service tidak ditemukan.');
+            if ((int)$order['is_paid']===$paid) return;
+            if ((int)$order['revision']!==$revision) throw new ValidationException('Data servis telah berubah. Periksa nota sebelum mengubah pembayaran.');
+            self::validatePayment(['is_paid'=>$paid]+$order);
+            Database::query('UPDATE service_orders SET is_paid=?,revision=revision+1 WHERE id=?',[$paid,$id]);
+        });
     }
     private static function saveStatusLocked(array $order,array $fields,array $actor): void {
         self::returnCancelledParts($order,$fields['status'],$actor);
@@ -424,16 +450,47 @@ final class Customers {
         return $id;
     }
 }
+final class PartCategories {
+    public static function listing(): array {
+        return Database::all('SELECT id,name FROM spare_part_categories ORDER BY name,id');
+    }
+
+    public static function save(?int $id,array $data,array $actor): void {
+        Auth::admin($actor);
+        $name=Validate::text(['nama kategori'=>$data['name']??''],'nama kategori',120);
+        try {
+            if ($id===null) {
+                Database::query('INSERT INTO spare_part_categories(name) VALUES (?)',[$name]);
+                return;
+            }
+            $update=Database::query('UPDATE spare_part_categories SET name=? WHERE id=?',[$name,$id]);
+            if (!$update->affected_rows && !Database::one('SELECT id FROM spare_part_categories WHERE id=?',[$id])) {
+                throw new ValidationException('Kategori sparepart tidak ditemukan.');
+            }
+        } catch (mysqli_sql_exception $e) {
+            if ($e->getCode()===1062) throw new ValidationException('Nama kategori sparepart sudah digunakan.');
+            throw $e;
+        }
+    }
+
+    public static function delete(int $id,array $actor): void {
+        Auth::admin($actor);
+        $deleted=Database::query('DELETE FROM spare_part_categories WHERE id=?',[$id]);
+        if (!$deleted->affected_rows) throw new ValidationException('Kategori sparepart tidak ditemukan.');
+    }
+}
 final class Inventory {
     public static function save(?int $id,array $d,array $actor): int {
         Auth::admin($actor);
         $fields=['sku'=>Validate::text($d,'sku',60),'name'=>Validate::text($d,'name',150),'part_type'=>array_key_exists('part_type',$d)?Validate::text($d,'part_type',180,false):null,'minimum_stock'=>Validate::integer($d['minimum_stock']??''),'unit'=>Validate::text($d,'unit',30),'purchase_price'=>Validate::decimal($d['purchase_price']??null),'sale_price'=>Validate::decimal($d['sale_price']??null)];
         $description=array_key_exists('description',$d)?Validate::text($d,'description',2000,false):null;
+        $categorySubmitted=array_key_exists('category_id',$d);
+        $category=$categorySubmitted && $d['category_id']!==''?Validate::integer($d['category_id'],1):null;
         try {
             if ($id) {
                 $rev=Validate::integer($d['revision']??'',1);
-                Database::tx(function() use($fields,$description,$id,$rev) {
-                    $s=Database::query('UPDATE spare_parts SET sku=?,name=?,part_type=COALESCE(?,part_type),minimum_stock=?,unit=?,purchase_price=?,sale_price=?,description=COALESCE(?,description),revision=revision+1 WHERE id=? AND revision=? AND deleted_at IS NULL',[...array_values($fields),$description,$id,$rev]);
+                Database::tx(function() use($fields,$description,$categorySubmitted,$category,$id,$rev) {
+                    $s=Database::query('UPDATE spare_parts SET sku=?,name=?,part_type=COALESCE(?,part_type),minimum_stock=?,unit=?,purchase_price=?,sale_price=?,description=COALESCE(?,description),category_id=IF(?,?,category_id),revision=revision+1 WHERE id=? AND revision=? AND deleted_at IS NULL',[...array_values($fields),$description,(int)$categorySubmitted,$category,$id,$rev]);
                     if (!$s->affected_rows) throw new ValidationException('Data sparepart berubah atau tidak ditemukan. Muat ulang halaman.');
                     if ($fields['sale_price']!==null) {
                         Database::query('UPDATE service_order_parts SET unit_sale_price=? WHERE spare_part_id=? AND quantity>0 AND unit_sale_price IS NULL',[$fields['sale_price'],$id]);
@@ -442,10 +499,11 @@ final class Inventory {
                 return $id;
             }
             $fields['part_type']??='';
-            Database::query('INSERT INTO spare_parts(sku,name,part_type,minimum_stock,unit,purchase_price,sale_price,description) VALUES (?,?,?,?,?,?,?,?)',[...array_values($fields),$description??'']);
+            Database::query('INSERT INTO spare_parts(sku,name,part_type,minimum_stock,unit,purchase_price,sale_price,description,category_id) VALUES (?,?,?,?,?,?,?,?,?)',[...array_values($fields),$description??'',$category]);
             return Database::id();
         } catch(mysqli_sql_exception $e) {
             if ($e->getCode()===1062) throw new ValidationException('SKU sudah digunakan. Gunakan kode unik.');
+            if ($e->getCode()===1452) throw new ValidationException('Kategori sparepart tidak ditemukan. Pilih kategori yang tersedia.');
             self::stockDatabaseError($e);
         }
     }

@@ -15,6 +15,19 @@
         <button class="button" type="submit">Simpan email</button>
     </div>
 </form>
+<form method="post" class="panel form-panel">
+    <?=csrf()?><input type="hidden" name="action" value="customer-booking">
+    <div class="section-heading"><h2>Booking konsumen</h2></div>
+    <div class="form-stack">
+        <label class="field"><span>Menu Booking servis di akun konsumen</span>
+            <select name="customer_booking_visible">
+                <option value="1" <?=$customerBookingVisible?'selected':''?>>Tampilkan</option>
+                <option value="0" <?=$customerBookingVisible?'':'selected'?>>Sembunyikan</option>
+            </select>
+        </label>
+        <button class="button" type="submit">Simpan pengaturan booking</button>
+    </div>
+</form>
 <?php else: ?><p class="muted">Nomor HP: <?=e($user['phone'])?></p><?php endif; ?>
 <form method="post" class="panel form-panel"><?=csrf()?><input type="hidden" name="action" value="password"><div class="section-heading"><h2>Ganti password</h2></div><div class="form-stack">
 <?php require ROOT.'/views/password-fields.php'; ?>

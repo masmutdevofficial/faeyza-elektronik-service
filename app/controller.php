@@ -2,11 +2,11 @@
 declare(strict_types=1);
 $page=$_GET['page']??'dashboard';
 if (!is_string($page)) abort_page(404);
-$routes=['login','admin-login','register','logout','account','contact','bookings','booking-cancel','revenue','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','invoice-pdf','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit'];
+$routes=['login','admin-login','register','logout','account','contact','bookings','booking-cancel','revenue','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','invoice-pdf','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit','part-categories'];
 if (!in_array($page,$routes,true)) abort_page(404);
 $method=$_SERVER['REQUEST_METHOD'];
 if (!in_array($method,['GET','POST'],true)) { header('Allow: GET, POST'); abort_page(405); }
-$adminRoutes=['bookings','revenue','customers','customer','customer-new','customer-edit','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','parts','part','part-new','part-edit','service-edit','service-status'];
+$adminRoutes=['bookings','revenue','customers','customer','customer-new','customer-edit','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','parts','part','part-new','part-edit','part-categories','service-edit','service-status'];
 $user=current_user();
 if (!in_array($page,['login','admin-login','register'],true)) $user=require_login(in_array($page,$adminRoutes,true)?'admin-login':'login');
 if (in_array($page,$adminRoutes,true)) $user=require_admin();
@@ -49,6 +49,12 @@ if ($page==='account') {
                 flash('Email notifikasi berhasil disimpan.');
                 redirect('account');
             }
+            if ($action==='customer-booking') {
+                if ($user['role']!=='admin') abort_page(403);
+                Bookings::setCustomerVisible($_POST,$user);
+                flash('Pengaturan booking konsumen berhasil disimpan.');
+                redirect('account');
+            }
             if ($action==='phone') { if ($user['role']!=='admin') abort_page(403); $updated=Accounts::changePhone($_POST,$user); }
             elseif ($action==='password') $updated=Accounts::changePassword($_POST,$user);
             else throw new ValidationException('Permintaan tidak valid.');
@@ -57,7 +63,8 @@ if ($page==='account') {
         } catch(ValidationException $e) { $error=$e->getMessage(); http_response_code(422); }
     }
     $notificationEmail=$user['role']==='admin'?OrderEmail::recipient():null;
-    render('account',compact('data','error','notificationEmail')); return;
+    $customerBookingVisible=$user['role']==='admin' && Bookings::customerVisible();
+    render('account',compact('data','error','notificationEmail','customerBookingVisible')); return;
 }
 if ($page==='customer-password') {
     $customer=Database::one("SELECT c.id,c.name,u.phone FROM customers c JOIN users u ON u.id=c.user_id WHERE c.id=? AND u.role='customer' AND c.deleted_at IS NULL",[$id]);
@@ -164,24 +171,45 @@ if ($page==='dashboard') {
     $customers= $user['role']==='admin' ? Database::one('SELECT COUNT(*) n FROM customers WHERE deleted_at IS NULL')['n'] : null;
     $low= $user['role']==='admin' ? Database::one('SELECT COUNT(*) n FROM spare_parts WHERE stock>0 AND stock<=minimum_stock AND deleted_at IS NULL')['n'] : null;
     $recent=array_slice(Orders::listing($user),0,6);
-    render('dashboard',compact('stats','customers','low','recent')); return;
+    $customerBookingVisible=$user['role']==='customer' && Bookings::customerVisible();
+    render('dashboard',compact('stats','customers','low','recent','customerBookingVisible')); return;
 }
 if (in_array($page,['orders','invoices'],true)) {
-    if ($method!=='GET') abort_page(405);
+    if ($method==='POST' && $page!=='invoices') abort_page(405);
+    if ($method==='POST' && $user['role']!=='admin') abort_page(403);
     try { $q=Validate::text($_GET,'q',150,false); $status=Validate::text($_GET,'status',40,false); } catch(ValidationException) { abort_page(400); }
     if (!Orders::validStatusFilter($status)) abort_page(400);
     $p=max(1,min(100000,(int)(is_scalar($_GET['p']??1)?($_GET['p']??1):1)));
+    if ($method==='POST') {
+        if (!Orders::get($id,$user)) abort_page(404);
+        try {
+            Orders::changePayment($id,$_POST,$user);
+            flash('Status pembayaran berhasil diperbarui.');
+            redirect('invoices',['q'=>$q,'status'=>$status,'p'=>$p]);
+        } catch (ValidationException $e) { $error=$e->getMessage(); http_response_code(422); }
+    }
     $orders=Orders::listing($user,$q,$status?:null,$p,$page==='invoices');
-    render('orders',compact('orders','page','q','status','p')); return;
+    render('orders',compact('orders','page','q','status','p','error')); return;
 }
 if (in_array($page,['order','invoice','invoice-pdf','success'],true)) {
-    if ($method!=='GET') abort_page(405);
+    if ($method==='POST' && $page!=='invoice') abort_page(405);
+    if ($method==='POST' && $user['role']!=='admin') abort_page(403);
     $order=Orders::get($id,$user); if (!$order) abort_page(404);
+    if ($method==='POST') {
+        try {
+            Orders::changePayment($id,$_POST,$user);
+            flash('Status pembayaran berhasil diperbarui.');
+            redirect('invoice',['id'=>$id]);
+        } catch (ValidationException $e) {
+            $error=$e->getMessage(); http_response_code(422);
+            $order=Orders::get($id,$user); if (!$order) abort_page(404);
+        }
+    }
     if (in_array($page,['invoice','invoice-pdf'],true)) {
         require ROOT.'/app/InvoicePdf.php';
         $pdfAvailable=InvoicePdf::available();
         $invoiceParts=Database::all('SELECT p.name,sop.quantity,p.unit,sop.unit_sale_price FROM service_order_parts sop JOIN spare_parts p ON p.id=sop.spare_part_id WHERE sop.service_order_id=? AND sop.quantity>0 ORDER BY p.name,p.id',[$id]);
-        if ($page==='invoice') { render('invoice',compact('order','invoiceParts','pdfAvailable')); return; }
+        if ($page==='invoice') { render('invoice',compact('order','invoiceParts','pdfAvailable','error')); return; }
         if (!$pdfAvailable) abort_page(503);
         session_write_close();
         $pdf=InvoicePdf::make($order,$invoiceParts);
@@ -235,6 +263,8 @@ if ($page==='service-status') {
 if ($page==='service-new' || $page==='service-edit') {
     $editing=$page==='service-edit';
     $bookingRequested=!$editing && ($_GET['booking']??'')==='1';
+    $bookingAvailable=$user['role']==='admin' || Bookings::customerVisible();
+    if ($bookingRequested && !$bookingAvailable) abort_page(403);
     $order=$editing?Orders::get($id,$user):null;
     if ($editing && !$order) abort_page(404);
     $lockedCustomer=null;
@@ -290,7 +320,7 @@ if ($page==='service-new' || $page==='service-edit') {
             break;
         }
     }
-    render('service-form',compact('data','editing','error','id','customers','lockedCustomer','bookingRequested')); return;
+    render('service-form',compact('data','editing','error','id','customers','lockedCustomer','bookingRequested','bookingAvailable')); return;
 }
 if ($page==='customers') {
     if ($method!=='GET') abort_page(405);
@@ -316,21 +346,49 @@ if (in_array($page,['customer','customer-edit','customer-new'],true)) {
     } else $data=$customer??[];
     render('customer-form',compact('data','editing','error','id')); return;
 }
+if ($page==='part-categories') {
+    $category=$id?Database::one('SELECT id,name FROM spare_part_categories WHERE id=?',[$id]):null;
+    if ($id && !$category) abort_page(404);
+    if ($method==='POST') {
+        try {
+            if (($_POST['action']??'')==='delete') {
+                if (!$category || ($_POST['confirm']??'')!=='1') throw new ValidationException('Centang konfirmasi penghapusan kategori.');
+                PartCategories::delete($id,$user);
+                flash('Kategori sparepart berhasil dihapus.');
+            } else {
+                PartCategories::save($id?:null,$_POST,$user);
+                flash($id?'Kategori sparepart berhasil diperbarui.':'Kategori sparepart berhasil ditambahkan.');
+            }
+            redirect('part-categories');
+        } catch (ValidationException $e) { $error=$e->getMessage(); http_response_code(422); }
+    }
+    $categories=PartCategories::listing();
+    render('part-categories',compact('categories','category','data','error')); return;
+}
 if ($page==='parts') {
     if ($method!=='GET') abort_page(405);
-    try { $q=Validate::text($_GET,'q',150,false); } catch(ValidationException) { abort_page(400); }
+    try {
+        $q=Validate::text($_GET,'q',150,false);
+        $categoryFilter=($_GET['category_id']??'')===''?null:Validate::integer($_GET['category_id'],1);
+    } catch(ValidationException) { abort_page(400); }
     $p=max(1,min(100000,(int)(is_scalar($_GET['p']??1)?($_GET['p']??1):1)));
     $deleted=($_GET['deleted']??'')==='1';
     $archived=!$deleted && ($_GET['archived']??'')==='1';
     $low=!$deleted && !$archived && ($_GET['low']??'')==='1';
     $condition=$deleted?'deleted_at IS NOT NULL':('deleted_at IS NULL AND stock'.($archived?'=0':'>0'));
     $like='%'.$q.'%';
-    $parts=Database::all('SELECT * FROM spare_parts WHERE (sku LIKE ? OR name LIKE ? OR part_type LIKE ? OR description LIKE ?) AND '.$condition.($low?' AND stock<=minimum_stock':'').' ORDER BY id DESC LIMIT 20 OFFSET '.(($p-1)*20),[$like,$like,$like,$like]);
-    render('parts',compact('parts','q','p','low','deleted','archived')); return;
+    $params=[$like,$like,$like,$like];
+    if ($categoryFilter!==null) {
+        $condition.=' AND p.category_id=?';
+        $params[]=$categoryFilter;
+    }
+    $parts=Database::all('SELECT p.*,c.name category_name FROM spare_parts p LEFT JOIN spare_part_categories c ON c.id=p.category_id WHERE (p.sku LIKE ? OR p.name LIKE ? OR p.part_type LIKE ? OR p.description LIKE ?) AND '.$condition.($low?' AND stock<=minimum_stock':'').' ORDER BY p.id DESC LIMIT 20 OFFSET '.(($p-1)*20),$params);
+    $categories=PartCategories::listing();
+    render('parts',compact('parts','q','p','low','deleted','archived','categories','categoryFilter')); return;
 }
 if (in_array($page,['part','part-new','part-edit'],true)) {
     $editing=$page!=='part-new';
-    $part=$editing?Database::one('SELECT * FROM spare_parts WHERE id=?',[$id]):null;
+    $part=$editing?Database::one('SELECT p.*,c.name category_name FROM spare_parts p LEFT JOIN spare_part_categories c ON c.id=p.category_id WHERE p.id=?',[$id]):null;
     if ($editing && !$part) abort_page(404);
     if ($editing && $page!=='part' && $part['deleted_at']!==null) abort_page(404);
     if ($method==='POST') {
@@ -360,6 +418,7 @@ if (in_array($page,['part','part-new','part-edit'],true)) {
         $data['stock_revision']??=$part['revision']; $data['stock_quantity']??=$part['stock'];
         render('part',compact('part','movements','data','error','p')); return;
     }
-    render('part-form',compact('data','editing','error','id','part')); return;
+    $categories=PartCategories::listing();
+    render('part-form',compact('data','editing','error','id','part','categories')); return;
 }
 abort_page(404);

@@ -32,10 +32,16 @@ foreach ([[0,1],[0,0],[1,1],[1,0]] as [$names,$prices]) {
     check(str_contains($body,'Kapasitor Pendapatan QA')===(bool)$names && str_contains($body,'Rp45.000')===(bool)($names && $prices)
         && str_contains($body,'Rp150.000') && Orders::revenue($admin,$netDay,$netDay)[0]['total_amount']==='105000.00','49 visibilitas nama/harga terpisah dari tagihan dan pendapatan '.$names.'/'.$prices);
 }
-check($editNota(['is_paid'=>0])===303 && Orders::revenue($admin,$netDay,$netDay)===[],'49 nota belum dibayar dikeluarkan dari semua total');
+$setNotaPayment=function(int $paid) use($bookingAdmin,$netOrder,$admin,$netParams) {
+    $revision=Orders::get($netOrder,$admin)['revision'];
+    return $bookingAdmin->request('invoice','POST',[
+        'csrf'=>$bookingAdmin->form('invoice',$netParams),'revision'=>$revision,'is_paid'=>$paid,
+    ],$netParams)['code'];
+};
+check($setNotaPayment(0)===303 && Orders::revenue($admin,$netDay,$netDay)===[],'49 nota belum dibayar dikeluarkan dari semua total');
 $body=$bookingClient->request('invoice','GET',[],$netParams)['body'];
-check((bool)preg_match('/data-testid="total-cost"[^<]*>[^<]*<\/strong><\/div>\s*<div class="nota-payment"><span class="payment-badge payment-unpaid">Belum dibayar/', $body),'49 kotak belum dibayar tampil tepat di bawah total');
-check($editNota(['is_paid'=>1])===303 && Orders::revenue($admin,$netDay,$netDay)[0]['total_amount']==='105000.00','49 konfirmasi pembayaran mengembalikan nilai neto sekali saja');
+check((bool)preg_match('~data-testid="total-cost"[^<]*>[^<]*</strong></td>\s*</tr></tbody>\s*</table>\s*<div class="nota-payment"><span class="payment-badge payment-unpaid">Belum dibayar~', $body),'49 kotak belum dibayar tampil tepat di bawah total');
+check($setNotaPayment(1)===303 && Orders::revenue($admin,$netDay,$netDay)[0]['total_amount']==='105000.00','49 konfirmasi pembayaran mengembalikan nilai neto sekali saja');
 $openDay='2048-03-16';
 $openOrder=Orders::create(array_replace($netFixture,['submission_key'=>token(),'received_date'=>$openDay,'status'=>'Dalam Pengerjaan']),$admin);
 check(Orders::revenue($admin,$openDay,$openDay)[0]['total_amount']==='150000.00','49 pembayaran sebelum servis selesai dihitung sesuai tanggal masuk');
