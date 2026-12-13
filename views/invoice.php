@@ -48,7 +48,7 @@ if (!$pdfLayout) {
     <?php if ($pdfLayout): ?>
     <style><?php readfile(ROOT.'/views/invoice-pdf.css'); readfile(ROOT.'/public/assets/payment.css'); ?></style>
     <?php else: ?>
-    <link rel="stylesheet" href="assets/invoice.css?v=12">
+    <link rel="stylesheet" href="assets/invoice.css?v=13">
     <link rel="stylesheet" href="assets/print.css">
     <link rel="stylesheet" href="assets/payment.css">
     <script src="assets/invoice-print.js?v=1" defer></script>
