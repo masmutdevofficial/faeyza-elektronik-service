@@ -5,10 +5,10 @@
 <?php else: ?>
 <div class="table-scroll"><table><thead><tr><th>NO. NOTA / TANGGAL</th><th>PERANGKAT</th><th>KONSUMEN</th><th>STATUS</th><th>TOTAL BIAYA</th><th><span class="sr-only">Aksi</span></th></tr></thead><tbody>
 <?php foreach($orders as $row): ?><tr><td><a class="table-primary" href="<?=e(url('order',['id'=>$row['id']]))?>"><?=e($row['invoice_number'])?></a><small><?=e(human_date($row['received_date']))?></small></td><td><strong><?=e($row['item_name'])?></strong><small><?=e($row['brand'].' · '.$row['model'])?></small></td><td><strong><?=customer_profile_name($row)?></strong><small><?php $contactPhone=$row['contact_phone']; require ROOT.'/views/contact-actions.php'; ?></small></td><td><div class="status-cell"><?=badge($row['status'])?><?=status_action($row,true)?></div></td><td class="amount"><?=e(money($row['total_cost']))?><div><?=payment_badge($row)?></div>
-    <?php if(($page??'')==='invoices'): ?>
+    <?php if(in_array($page??'',['orders','invoices'],true)): ?>
         <?php
         $paymentOrder=$row;
-        $paymentActionUrl=url('invoices',['id'=>$row['id'],'q'=>$q,'status'=>$status,'p'=>$p]);
+        $paymentActionUrl=url($page,['id'=>$row['id'],'q'=>$q,'status'=>$status,'p'=>$p]);
         $paymentButtonClass='payment-list-action';
         require ROOT.'/views/payment-action.php';
         ?>

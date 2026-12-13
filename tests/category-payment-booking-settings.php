@@ -53,6 +53,28 @@ check(str_contains($bookingAdmin->request('invoice','GET',[],$payableDetails)['b
 $withoutCost=Orders::create(fixture(),$a);
 check($bookingAdmin->request('invoice','POST',['revision'=>1]+$paymentPost,['id'=>$withoutCost])['code']===422,'nota tanpa total biaya tidak dapat ditandai dibayar');
 
+$servicePaymentPage=$bookingAdmin->request('orders','GET',[],$payableList);
+check($servicePaymentPage['code']===200
+    && str_contains($servicePaymentPage['body'],'name="is_paid" value="1"')
+    && str_contains($servicePaymentPage['body'],'page=orders&amp;id='.$payable)
+    && str_contains($servicePaymentPage['body'],'Tandai sudah dibayar'),'aksi pembayaran tersedia pada daftar Servis');
+$servicePayment=['csrf'=>$categoryCsrf,'revision'=>Orders::get($payable,$admin)['revision'],'is_paid'=>'1'];
+$servicePaidResponse=$bookingAdmin->request('orders','POST',$servicePayment,$payableList);
+$servicePaid=Orders::get($payable,$admin);
+check($servicePaidResponse['code']===303
+    && str_contains($servicePaidResponse['headers'],'page=orders&q='.rawurlencode($payableOrder['invoice_number']).'&status=Diterima&p=1')
+    && (int)$servicePaid['is_paid']===1 && $servicePaid['status']===$payableOrder['status']
+    && $servicePaid['total_cost']===$payableOrder['total_cost'],'tandai dibayar dari daftar Servis dan kembali ke filter awal');
+$serviceUndo=['revision'=>$servicePaid['revision'],'is_paid'=>'0'];
+check(!str_contains($bookingClient->request('orders','GET',[],$payableList)['body'],'name="is_paid"')
+    && $bookingClient->request('orders','POST',['csrf'=>$bookingClient->form('orders')]+$serviceUndo,$payableList)['code']===403,
+    'aksi pembayaran dari daftar Servis khusus admin');
+check(str_contains($bookingAdmin->request('orders','GET',[],$payableList)['body'],'Tandai belum dibayar')
+    && $bookingAdmin->request('orders','POST',['csrf'=>$categoryCsrf]+$serviceUndo,$payableList)['code']===303
+    && (int)Orders::get($payable,$admin)['is_paid']===0,'tandai belum dibayar dari daftar Servis');
+check($bookingAdmin->request('orders','POST',['revision'=>1]+$paymentPost,['id'=>$withoutCost])['code']===422,
+    'daftar Servis menolak pembayaran dengan total biaya kosong');
+
 $bookingSetting=['action'=>'customer-booking','customer_booking_visible'=>'0'];
 $customerCsrf=$bookingClient->form('account');
 check(str_contains($bookingClient->request('dashboard')['body'],'Booking servis')

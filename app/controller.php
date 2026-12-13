@@ -175,7 +175,6 @@ if ($page==='dashboard') {
     render('dashboard',compact('stats','customers','low','recent','customerBookingVisible')); return;
 }
 if (in_array($page,['orders','invoices'],true)) {
-    if ($method==='POST' && $page!=='invoices') abort_page(405);
     if ($method==='POST' && $user['role']!=='admin') abort_page(403);
     try { $q=Validate::text($_GET,'q',150,false); $status=Validate::text($_GET,'status',40,false); } catch(ValidationException) { abort_page(400); }
     if (!Orders::validStatusFilter($status)) abort_page(400);
@@ -185,7 +184,7 @@ if (in_array($page,['orders','invoices'],true)) {
         try {
             Orders::changePayment($id,$_POST,$user);
             flash('Status pembayaran berhasil diperbarui.');
-            redirect('invoices',['q'=>$q,'status'=>$status,'p'=>$p]);
+            redirect($page,['q'=>$q,'status'=>$status,'p'=>$p]);
         } catch (ValidationException $e) { $error=$e->getMessage(); http_response_code(422); }
     }
     $orders=Orders::listing($user,$q,$status?:null,$p,$page==='invoices');
