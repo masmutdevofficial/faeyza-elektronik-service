@@ -207,11 +207,13 @@ if (in_array($page,['customer-delete','customer-restore','part-delete','part-res
 if ($page==='dashboard') {
     if ($method!=='GET') abort_page(405);
     $stats=Orders::summary($user);
-    $customers= $user['role']==='admin' ? Database::one('SELECT COUNT(*) n FROM customers WHERE deleted_at IS NULL')['n'] : null;
-    $low= $user['role']==='admin' ? Database::one('SELECT COUNT(*) n FROM spare_parts WHERE stock>0 AND stock<=minimum_stock AND deleted_at IS NULL')['n'] : null;
+    $admin=$user['role']==='admin';
+    $customers=$admin ? Database::one('SELECT COUNT(*) n FROM customers WHERE deleted_at IS NULL')['n'] : null;
+    $low=$admin ? Database::one('SELECT COUNT(*) n FROM spare_parts WHERE stock>0 AND stock<=minimum_stock AND deleted_at IS NULL')['n'] : null;
+    $complaintCount=$admin ? Database::one('SELECT COUNT(*) n FROM service_complaints')['n'] : null;
     $recent=array_slice(Orders::listing($user),0,6);
     $customerBookingVisible=$user['role']==='customer' && Bookings::customerVisible();
-    render('dashboard',compact('stats','customers','low','recent','customerBookingVisible')); return;
+    render('dashboard',compact('stats','customers','low','complaintCount','recent','customerBookingVisible')); return;
 }
 if (in_array($page,['orders','invoices'],true)) {
     if ($method==='POST' && $user['role']!=='admin') abort_page(403);

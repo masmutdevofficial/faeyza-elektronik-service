@@ -29,8 +29,12 @@ declare(strict_types=1);
     if (!$loggedIn) return;
 
     $form=$owner->request('complaint-new','GET',[],$params);
-    check($form['code']===200 && str_contains($owner->request('order','GET',[],$params)['body'],'Ajukan Komplain'),
-        'komplain: tombol tersedia pada hari terakhir garansi');
+    $detail=$owner->request('order','GET',[],$params);
+    preg_match('~<div class="button-group">(.*?)</div>~s',$detail['body'],$actions);
+    check($form['code']===200 && $detail['code']===200
+        && preg_match('~>Ajukan Komplain</a>\s*<a\b[^>]*>Cetak Nota Service~',$actions[1]??'')===1
+        && substr_count($detail['body'],'>Ajukan Komplain</a>')===1,
+        'komplain: satu tombol pengajuan berada di sebelah tombol cetak pada hari terakhir garansi');
     check($other->request('complaint-new','GET',[],$params)['code']===404
         && $owner->request('complaints')['code']===403
         && $administrator->request('complaint-new','GET',[],$params)['code']===403,'komplain: formulir dan daftar mengikuti hak akses akun');
@@ -60,6 +64,11 @@ declare(strict_types=1);
     $history=$owner->request('order','GET',[],$params)['body'];
     check(str_contains($history,'Disetujui') && str_contains($history,'Ditolak')
         && Database::one('SELECT COUNT(*) n FROM service_orders')['n']===$orderCount,'komplain: hasil terlihat di detail servis tanpa membuat tiket');
+    $dashboard=$administrator->request('dashboard');
+    $complaintCount=Database::one('SELECT COUNT(*) n FROM service_complaints')['n'];
+    $card='<a class="stat-card" href="'.e(url('complaints')).'"><p>Komplain</p><strong>'.e($complaintCount).'</strong>';
+    check($dashboard['code']===200 && str_contains($dashboard['body'],$card),
+        'komplain: kartu ringkasan menghitung pengajuan yang sudah diputuskan dan membuka Daftar Komplain');
 
     Database::query('UPDATE service_orders SET warranty_date=? WHERE id=?',[$yesterday,$orderId]);
     $post['submission_key']=token();

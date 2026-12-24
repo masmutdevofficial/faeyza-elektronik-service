@@ -365,7 +365,10 @@ final class Orders {
         });
     }
     public static function summary(array $actor): array {
-        $counts=["COALESCE(SUM(s.status='Menunggu Konfirmasi'),0) waiting"];
+        $counts=[
+            "COALESCE(SUM(s.status='Menunggu Konfirmasi'),0) waiting",
+            "COALESCE(SUM(s.status='Dibatalkan'),0) cancelled",
+        ];
         $params=[];
         foreach (self::STATUS_GROUPS as $group=>$statuses) {
             $placeholders=implode(',',array_fill(0,count($statuses),'?'));

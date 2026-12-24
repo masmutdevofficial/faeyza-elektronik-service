@@ -16,10 +16,12 @@ foreach(['admin'=>[$admin,$filterAdminHttp],'customer'=>[$filterActor,$filterCus
 }
 $summaryPage=$filterAdminHttp->request('dashboard');
 preg_match_all('~<a class="stat-card" href="([^"]+)"><p>([^<]+)</p><strong>(\d+)</strong>~',$summaryPage['body'],$summaryCards,PREG_SET_ORDER);
-$summaryExpected=Database::one("SELECT SUM(status IN ('Menunggu Konfirmasi','Diterima','Dalam Pengerjaan','Menunggu Sparepart')) working,SUM(status IN ('Selesai','Sudah Diambil')) done FROM service_orders");
-foreach(['Dalam proses'=>'working','Selesai'=>'done'] as $label=>$group) {
+$summaryExpected=Database::one("SELECT SUM(s.status IN ('Menunggu Konfirmasi','Diterima','Dalam Pengerjaan','Menunggu Sparepart')) working,
+    SUM(s.status IN ('Selesai','Sudah Diambil')) done,SUM(s.status='Dibatalkan') cancelled
+    FROM service_orders s JOIN customers c ON c.id=s.customer_id WHERE c.deleted_at IS NULL");
+foreach(['Dalam proses'=>['working','working'],'Selesai'=>['done','done'],'Dibatalkan'=>['cancelled','Dibatalkan']] as $label=>[$group,$filter]) {
     $card=array_values(array_filter($summaryCards,fn($card)=>$card[2]===$label))[0]??null;
-    check($card&&(int)$card[3]===(int)$summaryExpected[$group]&&str_contains(html_entity_decode($card[1]),'status='.$group),'29 kartu '.$label.' menghitung seluruh kelompok dan membuka filter yang sama');
+    check($card&&(int)$card[3]===(int)$summaryExpected[$group]&&str_contains(html_entity_decode($card[1]),'status='.$filter),'29 kartu '.$label.' menghitung servis aktif dan membuka filter yang sesuai');
 }
 $groupContext=['id'=>$filterForeign,'return_to'=>'orders','q'=>'Filter QA','filter_status'=>'working','p'=>1];
 $groupStatusPage=$filterAdminHttp->request('service-status','GET',[],$groupContext);
