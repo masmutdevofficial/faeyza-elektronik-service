@@ -30,7 +30,9 @@ Masukkan password unik minimal 6 karakter melalui stdin privat ketika diminta. J
 
 ## Verifikasi dan pemeliharaan
 
-Untuk volume yang sudah ada, buat cadangan privat, jalankan migrasi v11, lalu jalankan `database/runtime-delete-permissions.sql` melalui akun administrator database Faeyza. Inisialisasi otomatis menerapkan izin ini pada volume baru. Langkah untuk shared hosting ada di [panduan penghapusan data](docs/PENGHAPUSAN-DATA.md).
+Untuk volume yang sudah ada, buat cadangan privat, jalankan migrasi v12, lalu jalankan `database/runtime-delete-permissions.sql` melalui akun administrator database Faeyza. Inisialisasi otomatis menerapkan izin ini pada volume baru. Langkah untuk shared hosting ada di [panduan penghapusan data](docs/PENGHAPUSAN-DATA.md).
+
+Untuk upgrade manual dari v11, jalankan [migrasi pembatalan komplain](database/migrations/012_service_complaint_cancellation.sql), lalu catat versi 12 dengan `INSERT IGNORE INTO schema_migrations (version) VALUES (12);`.
 
 Jika database sudah menggunakan skema v11 dan izin runtime lainnya sudah tersedia, aktifkan penghapusan komplain dengan memberi akun runtime izin DELETE pada tabel `service_complaints`.
 

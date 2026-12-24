@@ -159,7 +159,7 @@ CREATE TABLE IF NOT EXISTS service_complaints (
  service_order_id BIGINT UNSIGNED NOT NULL,
  submission_key CHAR(64) NOT NULL,
  reason TEXT NOT NULL,
- status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+ status ENUM('pending','approved','rejected','cancelled') NOT NULL DEFAULT 'pending',
  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  reviewed_at DATETIME NULL,
  reviewed_by BIGINT UNSIGNED NULL,

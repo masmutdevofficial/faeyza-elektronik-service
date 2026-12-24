@@ -41,7 +41,12 @@ require ROOT.'/views/header.php';
             <tr>
                 <td><?=e(booking_label($complaint['created_at']))?></td>
                 <td class="wrap-cell"><?=nl2br(e($complaint['reason']))?></td>
-                <td><?=badge(ServiceComplaints::STATUSES[$complaint['status']])?></td>
+                <td>
+                    <?=badge(ServiceComplaints::STATUSES[$complaint['status']])?>
+                    <?php if ($complaint['status']==='pending'): ?>
+                        <div><a class="button danger-outline" href="<?=e(url('complaint-cancel',['id'=>$complaint['id']]))?>">Batalkan Komplain</a></div>
+                    <?php endif; ?>
+                </td>
             </tr>
         <?php endforeach; ?>
         </tbody>

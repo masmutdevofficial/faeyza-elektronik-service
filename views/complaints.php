@@ -32,7 +32,7 @@
                                 <?php endforeach; ?>
                             </div>
                         <?php else: ?>
-                            <?=e(booking_label($complaint['reviewed_at']))?>
+                            <?=e($complaint['reviewed_at']===null?'–':booking_label($complaint['reviewed_at']))?>
                             <?php if ($complaint['status']==='rejected'): ?>
                                 <div>
                                     <a class="button danger-outline" href="<?=e(url('complaint-delete',['id'=>$complaint['id'],'p'=>$p]))?>">Hapus</a>

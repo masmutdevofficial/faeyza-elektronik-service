@@ -83,6 +83,10 @@ declare(strict_types=1);
     $card='<a class="stat-card" href="'.e(url('complaints')).'"><p>Komplain</p><strong>'.e($complaintCount).'</strong>';
     check($dashboard['code']===200 && str_contains($dashboard['body'],$card),
         'komplain: kartu ringkasan menghitung pengajuan yang sudah diputuskan dan membuka Daftar Komplain');
+    $cancelPayload=['csrf'=>$post['csrf'],'confirm'=>'1'];
+    check($owner->request('complaint-cancel','POST',$cancelPayload,['id'=>$ids[0]])['code']===422
+        && $owner->request('complaint-cancel','POST',$cancelPayload,['id'=>$ids[1]])['code']===422,
+        'komplain: keputusan yang sudah disetujui atau ditolak tidak dapat dibatalkan');
 
     $warrantyCount=(int)Orders::summary($admin)['warranty'];
     $warrantyUrl=url('orders',['status'=>Orders::WARRANTY_FILTER]);
@@ -131,4 +135,48 @@ declare(strict_types=1);
         && !str_contains($listAfterDelete['body'],$post['reason'])
         && Database::one('SELECT COUNT(*) n FROM service_orders')['n']===$orderCount,
         'komplain: admin menghapus pengajuan Ditolak dari daftar dan riwayat tanpa menghapus servis asal');
+
+    $cancelOrderId=Orders::create(fixture([
+        'customer_id'=>$customerId,'contact_phone'=>$ownerPhone,'received_date'=>$yesterday,'status'=>'Selesai',
+        'completed_date'=>$yesterday,'warranty_date'=>$today,
+    ]),$admin);
+    $cancelOrderParams=['id'=>$cancelOrderId];
+    $reason='Uji pengajuan yang dibatalkan konsumen';
+    $cancelSubmission=$owner->request('complaint-new','POST',[
+        'csrf'=>$post['csrf'],'submission_key'=>token(),'reason'=>$reason,
+    ],$cancelOrderParams);
+    $pending=ServiceComplaints::history($cancelOrderId)[0]??null;
+    check($cancelSubmission['code']===303 && $pending && $pending['status']==='pending',
+        'komplain: pengajuan baru tersedia untuk uji pembatalan');
+    if (!$pending) return;
+
+    $cancelParams=['id'=>$pending['id']];
+    $cancelUrl=e(url('complaint-cancel',$cancelParams));
+    $pendingHistory=$owner->request('order','GET',[],$cancelOrderParams)['body'];
+    $confirm=$owner->request('complaint-cancel','GET',[],$cancelParams);
+    check(str_contains($pendingHistory,$cancelUrl) && $confirm['code']===200 && str_contains($confirm['body'],$reason)
+        && ServiceComplaints::history($cancelOrderId)[0]['status']==='pending',
+        'komplain: tombol pembatalan membuka konfirmasi tanpa mengubah status');
+    $otherCsrf=$other->form('dashboard');
+    check($other->request('complaint-cancel','POST',['csrf'=>$otherCsrf,'confirm'=>'1'],$cancelParams)['code']===404
+        && $administrator->request('complaint-cancel','GET',[],$cancelParams)['code']===403
+        && $owner->request('complaint-cancel','POST',['confirm'=>'1'],$cancelParams)['code']===419
+        && $owner->request('complaint-cancel','POST',['csrf'=>$post['csrf']],$cancelParams)['code']===422,
+        'komplain: pembatalan membutuhkan akun pemilik, CSRF, dan konfirmasi');
+
+    Database::query('UPDATE service_orders SET warranty_date=? WHERE id=?',[$yesterday,$cancelOrderId]);
+    $cancelled=$owner->request('complaint-cancel','POST',$cancelPayload,$cancelParams);
+    $cancelledHistory=$owner->request('order','GET',[],$cancelOrderParams)['body'];
+    check($cancelled['code']===303 && str_contains($cancelled['headers'],'page=order&id='.$cancelOrderId)
+        && $owner->request('complaint-cancel','POST',$cancelPayload,$cancelParams)['code']===303
+        && array_column(ServiceComplaints::history($cancelOrderId),'status')===['cancelled']
+        && str_contains($cancelledHistory,'>Dibatalkan</span>') && !str_contains($cancelledHistory,$cancelUrl)
+        && Orders::get($cancelOrderId,$admin)['status']==='Selesai',
+        'komplain: pembatalan idempoten tersimpan di riwayat meski garansi habis dan hanya mengubah pengajuan');
+    $cancelledList=$administrator->request('complaints');
+    check($cancelledList['code']===200 && str_contains($cancelledList['body'],$reason)
+        && str_contains($cancelledList['body'],'>Dibatalkan</span>')
+        && $administrator->request('complaints','POST',['csrf'=>$csrf,'decision'=>'approved'],$cancelParams)['code']===422
+        && $administrator->request('complaint-delete','POST',$deleteForm,$cancelParams)['code']===404,
+        'komplain: pembatalan terlihat bagi admin dan pengajuan tidak dapat diputuskan atau dihapus sebagai penolakan');
 })();

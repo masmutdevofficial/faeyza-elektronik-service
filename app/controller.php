@@ -2,7 +2,7 @@
 declare(strict_types=1);
 $page=$_GET['page']??'dashboard';
 if (!is_string($page)) abort_page(404);
-$routes=['login','admin-login','register','logout','account','contact','bookings','booking-cancel','complaints','complaint-new','complaint-delete','revenue','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','invoice-pdf','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit','part-categories'];
+$routes=['login','admin-login','register','logout','account','contact','bookings','booking-cancel','complaints','complaint-new','complaint-cancel','complaint-delete','revenue','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','invoice-pdf','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit','part-categories'];
 if (!in_array($page,$routes,true)) abort_page(404);
 $method=$_SERVER['REQUEST_METHOD'];
 if (!in_array($method,['GET','POST'],true)) { header('Allow: GET, POST'); abort_page(405); }
@@ -136,6 +136,29 @@ if ($page==='complaint-new') {
     }
     $submissionKey=$method==='GET' ? token() : ($data['submission_key']??'');
     render('complaint-new',compact('order','data','error','canSubmit','submissionKey')); return;
+}
+if ($page==='complaint-cancel') {
+    if ($user['role']!=='customer') abort_page(403);
+    $complaint=ServiceComplaints::forCustomer($id,$user);
+    if (!$complaint) abort_page(404);
+    if ($method==='POST') {
+        try {
+            if (($_POST['confirm']??'')!=='1') throw new ValidationException('Centang konfirmasi pembatalan komplain.');
+            ServiceComplaints::cancel($id,$user);
+            flash('Pengajuan komplain dibatalkan.');
+            redirect('order',['id'=>$complaint['service_order_id']]);
+        } catch (ValidationException $e) {
+            $error=$e->getMessage();
+            http_response_code(422);
+            $complaint=ServiceComplaints::forCustomer($id,$user);
+            if (!$complaint) abort_page(404);
+        }
+    }
+    if ($complaint['status']!=='pending' && !$error) {
+        $error=$complaint['status']==='cancelled'?'Pengajuan komplain sudah dibatalkan.':'Hanya komplain yang masih menunggu persetujuan yang dapat dibatalkan.';
+        http_response_code(422);
+    }
+    render('complaint-cancel',compact('complaint','error')); return;
 }
 if ($page==='complaints' || $page==='complaint-delete') {
     $p=max(1,min(100000,(int)(is_scalar($_GET['p']??1)?($_GET['p']??1):1)));

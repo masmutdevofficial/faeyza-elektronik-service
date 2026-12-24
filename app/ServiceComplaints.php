@@ -6,6 +6,7 @@ final class ServiceComplaints {
         'pending'=>'Menunggu Persetujuan',
         'approved'=>'Disetujui',
         'rejected'=>'Ditolak',
+        'cancelled'=>'Dibatalkan',
     ];
     public const REASON_LIMIT = 4000;
 
@@ -27,7 +28,28 @@ final class ServiceComplaints {
     }
 
     public static function history(int $orderId): array {
-        return Database::all('SELECT reason,status,created_at FROM service_complaints WHERE service_order_id=? ORDER BY id DESC',[$orderId]);
+        return Database::all('SELECT id,reason,status,created_at FROM service_complaints WHERE service_order_id=? ORDER BY id DESC',[$orderId]);
+    }
+
+    public static function forCustomer(int $id,array $actor): ?array {
+        if ($actor['role']!=='customer') return null;
+        return Database::one('SELECT c.reason,c.status,c.service_order_id,s.invoice_number
+            FROM service_complaints c
+            JOIN service_orders s ON s.id=c.service_order_id
+            JOIN customers owner ON owner.id=s.customer_id
+            WHERE c.id=? AND owner.user_id=? AND owner.deleted_at IS NULL',[$id,$actor['id']]);
+    }
+
+    public static function cancel(int $id,array $actor): void {
+        if ($actor['role']!=='customer') throw new ValidationException('Hanya konsumen yang dapat membatalkan pengajuan komplain.');
+        $updated=Database::query("UPDATE service_complaints c
+            JOIN service_orders s ON s.id=c.service_order_id
+            JOIN customers owner ON owner.id=s.customer_id
+            SET c.status='cancelled'
+            WHERE c.id=? AND owner.user_id=? AND owner.deleted_at IS NULL AND c.status='pending'",[$id,$actor['id']]);
+        if ($updated->affected_rows===1) return;
+        if ((self::forCustomer($id,$actor)['status']??null)==='cancelled') return;
+        throw new ValidationException('Hanya komplain yang masih menunggu persetujuan yang dapat dibatalkan.');
     }
 
     public static function listing(int $page,array $actor): array {
@@ -49,6 +71,6 @@ final class ServiceComplaints {
         if (!in_array($decision,['approved','rejected'],true)) throw new ValidationException('Keputusan komplain tidak valid.');
         $updated=Database::query("UPDATE service_complaints SET status=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",
             [$decision,$actor['id'],$id]);
-        if ($updated->affected_rows!==1) throw new ValidationException('Komplain sudah ditinjau atau tidak ditemukan.');
+        if ($updated->affected_rows!==1) throw new ValidationException('Komplain ini sudah tidak menunggu persetujuan.');
     }
 }

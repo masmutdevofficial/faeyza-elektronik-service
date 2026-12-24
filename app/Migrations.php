@@ -63,6 +63,14 @@ final class Migrations {
                 Database::connection()->query(file_get_contents(ROOT.'/database/migrations/011_service_complaints.sql'));
                 Database::query('INSERT INTO schema_migrations(version) VALUES (?)',[11]);
             }
+            if (!Database::one('SELECT version FROM schema_migrations WHERE version=?',[12])) {
+                $status=Database::one("SELECT COLUMN_TYPE AS type FROM information_schema.COLUMNS
+                    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='service_complaints' AND COLUMN_NAME='status'");
+                if (!str_contains($status['type']??'',"'cancelled'")) {
+                    Database::connection()->query(file_get_contents(ROOT.'/database/migrations/012_service_complaint_cancellation.sql'));
+                }
+                Database::query('INSERT INTO schema_migrations(version) VALUES (?)',[12]);
+            }
         } finally { Database::query('SELECT RELEASE_LOCK(?)',[$lock]); }
     }
 }
