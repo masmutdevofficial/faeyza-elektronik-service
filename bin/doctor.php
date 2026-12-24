@@ -24,5 +24,6 @@ try {
     echo 'Service part sale price schema OK'.PHP_EOL;
     Database::one('SELECT is_paid,show_invoice_parts,show_invoice_part_prices FROM service_orders LIMIT 1');
     echo 'Nota payment and visibility schema OK'.PHP_EOL;
+    Database::one('SELECT id FROM service_complaints LIMIT 1'); echo 'Service complaints schema OK'.PHP_EOL;
 }catch(Throwable $e){$ok=false;echo 'DB FAIL: periksa konfigurasi dan jalankan migrasi.'.PHP_EOL;}
 echo 'Timezone '.date_default_timezone_get().PHP_EOL;exit($ok?0:1);

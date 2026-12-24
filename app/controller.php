@@ -2,11 +2,11 @@
 declare(strict_types=1);
 $page=$_GET['page']??'dashboard';
 if (!is_string($page)) abort_page(404);
-$routes=['login','admin-login','register','logout','account','contact','bookings','booking-cancel','revenue','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','invoice-pdf','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit','part-categories'];
+$routes=['login','admin-login','register','logout','account','contact','bookings','booking-cancel','complaints','complaint-new','revenue','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','invoice-pdf','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit','part-categories'];
 if (!in_array($page,$routes,true)) abort_page(404);
 $method=$_SERVER['REQUEST_METHOD'];
 if (!in_array($method,['GET','POST'],true)) { header('Allow: GET, POST'); abort_page(405); }
-$adminRoutes=['bookings','revenue','customers','customer','customer-new','customer-edit','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','parts','part','part-new','part-edit','part-categories','service-edit','service-status'];
+$adminRoutes=['bookings','complaints','revenue','customers','customer','customer-new','customer-edit','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','parts','part','part-new','part-edit','part-categories','service-edit','service-status'];
 $user=current_user();
 if (!in_array($page,['login','admin-login','register'],true)) $user=require_login(in_array($page,$adminRoutes,true)?'admin-login':'login');
 if (in_array($page,$adminRoutes,true)) $user=require_admin();
@@ -113,6 +113,45 @@ if ($page==='booking-cancel') {
     }
     render('booking-cancel',compact('order','error','canCancel')); return;
 }
+if ($page==='complaint-new') {
+    if ($user['role']!=='customer') abort_page(403);
+    $order=Orders::get($id,$user);
+    if (!$order) abort_page(404);
+    if ($method==='POST') {
+        try {
+            ServiceComplaints::submit($id,$_POST,$user);
+            flash('Komplain berhasil diajukan dan menunggu persetujuan admin.');
+            redirect('order',['id'=>$id]);
+        } catch (ValidationException $e) {
+            $error=$e->getMessage();
+            http_response_code(422);
+            $order=Orders::get($id,$user);
+            if (!$order) abort_page(404);
+        }
+    }
+    $canSubmit=ServiceComplaints::canSubmit($order);
+    if (!$canSubmit && !$error) {
+        $error='Pengajuan komplain hanya tersedia selama masa garansi servis berlaku.';
+        http_response_code(422);
+    }
+    $submissionKey=$method==='GET' ? token() : ($data['submission_key']??'');
+    render('complaint-new',compact('order','data','error','canSubmit','submissionKey')); return;
+}
+if ($page==='complaints') {
+    $p=max(1,min(100000,(int)(is_scalar($_GET['p']??1)?($_GET['p']??1):1)));
+    if ($method==='POST') {
+        try {
+            ServiceComplaints::review($id,$_POST['decision']??null,$user);
+            flash('Komplain '.strtolower(ServiceComplaints::STATUSES[$_POST['decision']]).'.');
+            redirect('complaints',['p'=>$p]);
+        } catch (ValidationException $e) {
+            $error=$e->getMessage();
+            http_response_code(422);
+        }
+    }
+    $complaints=ServiceComplaints::listing($p,$user);
+    render('complaints',compact('complaints','error','p')); return;
+}
 if ($page==='revenue') {
     if ($method!=='GET') abort_page(405);
     $year=substr(Clock::today(),0,4);
@@ -218,12 +257,14 @@ if (in_array($page,['order','invoice','invoice-pdf','success'],true)) {
         echo $pdf;
         return;
     }
-    $parts=[]; $available=[];
+    $parts=[]; $available=[]; $complaints=[];
     if ($user['role']==='admin') {
         $parts=Database::all('SELECT sop.*,p.name,p.sku,p.unit,p.stock,p.deleted_at FROM service_order_parts sop JOIN spare_parts p ON p.id=sop.spare_part_id WHERE sop.service_order_id=? ORDER BY p.name',[$id]);
         $available=Database::all('SELECT p.*,COALESCE(sop.quantity,0) allocated FROM spare_parts p LEFT JOIN service_order_parts sop ON sop.spare_part_id=p.id AND sop.service_order_id=? WHERE p.deleted_at IS NULL AND p.stock>0 ORDER BY p.name',[$id]);
+    } else {
+        $complaints=ServiceComplaints::history($id);
     }
-    render('order',compact('order','page','parts','available','error')); return;
+    render('order',compact('order','page','parts','available','complaints','error')); return;
 }
 if ($page==='service-status') {
     $statusOrder=Orders::get($id,$user); if (!$statusOrder) abort_page(404);

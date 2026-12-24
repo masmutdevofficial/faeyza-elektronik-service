@@ -2,6 +2,7 @@
 $title = 'Detail servis';
 $unallocated = array_filter($available, fn ($part) => (int)$part['allocated'] === 0);
 $canAddPart = $user['role'] === 'admin' && $unallocated && $order['status'] !== 'Dibatalkan';
+$canSubmitComplaint = $user['role'] === 'customer' && ServiceComplaints::canSubmit($order);
 $useSearchableSelects = $canAddPart;
 require ROOT.'/views/header.php';
 ?>
@@ -16,4 +17,28 @@ require ROOT.'/views/header.php';
 <?php if($order['status']==='Dibatalkan'): ?><div class="notice">Servis dibatalkan. Seluruh alokasi aktif telah dikembalikan. Ubah status servis untuk memakai sparepart kembali.</div><?php endif; ?>
 <?php if($parts): ?><div class="allocation-list"><?php foreach($parts as $part): ?><form method="post" action="<?=e(url('service-edit',['id'=>$order['id']]))?>" class="allocation-row"><?=csrf()?><input type="hidden" name="action" value="allocate"><input type="hidden" name="part_id" value="<?=e($part['spare_part_id'])?>"><input type="hidden" name="expected" value="<?=e($part['quantity'])?>"><div><strong><?=e($part['name'])?></strong><?php if($part['deleted_at']!==null): ?><small class="stock-low">Dihapus · hanya pengembalian stok</small><?php endif; ?><small><?=e($part['sku'])?> · Tersedia <?=e($part['stock'].' '.$part['unit'])?></small><?php if((int)$part['quantity']>0): ?><small>Harga jual per <?=e($part['unit'])?> · <?=e(money($part['unit_sale_price']??null))?><?php if(($part['unit_sale_price']??null)===null): ?> · <a href="<?=e(url('part',['id'=>$part['spare_part_id']]))?>">Lengkapi harga jual</a><?php endif; ?></small><?php endif; ?></div><label class="field"><span>Jumlah (<?=e($part['unit'])?>)</span><input type="number" name="quantity" min="0" max="<?=e($part['deleted_at']!==null?$part['quantity']:1000000000)?>" step="1" value="<?=e($part['quantity'])?>" required></label><button class="button secondary" <?=$order['status']==='Dibatalkan'?'disabled':''?>>Simpan jumlah</button></form><?php endforeach; ?></div><?php endif; ?>
 <?php if ($canAddPart): ?><form method="post" action="<?=e(url('service-edit',['id'=>$order['id']]))?>" class="inline-form"><?=csrf()?><input type="hidden" name="action" value="allocate"><input type="hidden" name="expected" value="0"><label class="field grow"><span id="sparepart-picker-label">Tambahkan sparepart</span><select id="sparepart-picker" name="part_id" required data-searchable-select="Cari nama atau SKU sparepart"><option value="">Pilih komponen</option><?php foreach($unallocated as $part): ?><option value="<?=e($part['id'])?>"><?=e($part['sku'].' · '.$part['name'].' — stok '.$part['stock'].' '.$part['unit'])?></option><?php endforeach; ?></select></label><label class="field quantity-field"><span>Jumlah</span><input name="quantity" type="number" min="1" max="1000000000" required value="1"></label><button class="button">Gunakan sparepart</button></form><?php elseif(!$available): ?><p class="muted">Belum ada sparepart. <a href="<?=e(url('part-new'))?>">Tambah sparepart</a> terlebih dahulu.</p><?php endif; ?></section><?php endif; ?>
+<?php if ($user['role']==='customer' && ($canSubmitComplaint || $complaints)): ?>
+<section class="panel">
+    <div class="panel-heading">
+        <h2>Komplain garansi</h2>
+        <?php if ($canSubmitComplaint): ?>
+            <a class="button secondary" href="<?=e(url('complaint-new',['id'=>$order['id']]))?>">Ajukan Komplain</a>
+        <?php endif; ?>
+    </div>
+    <?php if ($complaints): ?>
+    <div class="table-scroll"><table>
+        <thead><tr><th>TANGGAL PENGAJUAN</th><th>ALASAN KOMPLAIN</th><th>STATUS</th></tr></thead>
+        <tbody>
+        <?php foreach ($complaints as $complaint): ?>
+            <tr>
+                <td><?=e(booking_label($complaint['created_at']))?></td>
+                <td class="wrap-cell"><?=nl2br(e($complaint['reason']))?></td>
+                <td><?=badge(ServiceComplaints::STATUSES[$complaint['status']])?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table></div>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
 <?php require ROOT.'/views/footer.php'; ?>

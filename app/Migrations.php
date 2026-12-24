@@ -59,6 +59,10 @@ final class Migrations {
                 if (!$category) Database::connection()->query(file_get_contents(ROOT.'/database/migrations/010_spare_part_category_link.sql'));
                 Database::query('INSERT INTO schema_migrations(version) VALUES (?)',[10]);
             }
+            if (!Database::one('SELECT version FROM schema_migrations WHERE version=?',[11])) {
+                Database::connection()->query(file_get_contents(ROOT.'/database/migrations/011_service_complaints.sql'));
+                Database::query('INSERT INTO schema_migrations(version) VALUES (?)',[11]);
+            }
         } finally { Database::query('SELECT RELEASE_LOCK(?)',[$lock]); }
     }
 }

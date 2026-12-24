@@ -44,7 +44,7 @@ function whatsapp_url(?string $number,string $message=''): string {
     return 'https://wa.me/'.($number??'').($message===''?'':'?text='.rawurlencode($message));
 }
 function badge(string $status): string {
-    $class = match($status) { 'Selesai','Sudah Diambil'=>'green','Dalam Pengerjaan'=>'blue','Dibatalkan'=>'red','Menunggu Sparepart'=>'purple',default=>'amber' };
+    $class = match($status) { 'Selesai','Sudah Diambil','Disetujui'=>'green','Dalam Pengerjaan'=>'blue','Dibatalkan','Ditolak'=>'red','Menunggu Sparepart'=>'purple',default=>'amber' };
     return '<span class="badge '.$class.'">'.e($status).'</span>';
 }
 function current_user(): ?array {
