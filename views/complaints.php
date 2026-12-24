@@ -19,11 +19,18 @@
                     <td><?=badge(ServiceComplaints::STATUSES[$complaint['status']])?></td>
                     <td>
                         <?php if ($complaint['status']==='pending'): ?>
-                            <form method="post" class="button-group" action="<?=e(url('complaints',['id'=>$complaint['id'],'p'=>$p]))?>">
-                                <?=csrf()?>
-                                <button class="button secondary" name="decision" value="approved">Setujui</button>
-                                <button class="button danger-outline" name="decision" value="rejected">Tolak</button>
-                            </form>
+                            <div class="button-group">
+                                <?php foreach ([
+                                    ['approved','Setujui','secondary'],
+                                    ['rejected','Tolak','danger-outline'],
+                                ] as [$decision,$label,$style]): ?>
+                                    <form method="post" action="<?=e(url('complaints',['id'=>$complaint['id'],'p'=>$p]))?>">
+                                        <?=csrf()?>
+                                        <input type="hidden" name="decision" value="<?=e($decision)?>">
+                                        <button type="submit" class="button <?=e($style)?>"><?=e($label)?></button>
+                                    </form>
+                                <?php endforeach; ?>
+                            </div>
                         <?php else: ?>
                             <?=e(booking_label($complaint['reviewed_at']))?>
                             <?php if ($complaint['status']==='rejected'): ?>

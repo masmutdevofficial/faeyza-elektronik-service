@@ -56,6 +56,12 @@ declare(strict_types=1);
     check($list['code']===200 && str_contains($list['body'],'Layar kembali gelap &lt;setelah dinyalakan&gt;')
         && str_contains($list['body'],'Suara juga terputus.'),'komplain: admin dapat membaca alasan yang dirender dengan aman');
     $ids=array_column(Database::all('SELECT id FROM service_complaints WHERE service_order_id=? ORDER BY id',[$orderId]),'id');
+    $reviewUrl=preg_quote(e(url('complaints',['id'=>$ids[0],'p'=>1])),'~');
+    preg_match_all('~<form\b[^>]*action="'.$reviewUrl.'"[^>]*>(.*?)</form>~s',$list['body'],$reviewForms);
+    check(count($reviewForms[1])===2
+        && str_contains($reviewForms[1][0],'<input type="hidden" name="decision" value="approved">')
+        && str_contains($reviewForms[1][1],'<input type="hidden" name="decision" value="rejected">'),
+        'komplain: setiap form review membawa keputusan meskipun tombol submit dinonaktifkan');
     $csrf=$administrator->form('complaints');
     $deleteApproved=['id'=>$ids[0],'p'=>1];
     $deleteRejected=['id'=>$ids[1],'p'=>1];
@@ -78,7 +84,22 @@ declare(strict_types=1);
     check($dashboard['code']===200 && str_contains($dashboard['body'],$card),
         'komplain: kartu ringkasan menghitung pengajuan yang sudah diputuskan dan membuka Daftar Komplain');
 
+    $warrantyCount=(int)Orders::summary($admin)['warranty'];
+    $warrantyUrl=url('orders',['status'=>Orders::WARRANTY_FILTER]);
+    $warrantyCard='<a class="stat-card" href="'.e($warrantyUrl).'"><p>Bergaransi</p><strong>'.e($warrantyCount).'</strong>';
+    $invoiceNumber=Orders::get($orderId,$admin)['invoice_number'];
+    $warrantyFilter=['status'=>Orders::WARRANTY_FILTER,'q'=>$invoiceNumber];
+    $warrantyList=$administrator->request('orders','GET',[],$warrantyFilter);
+    check($warrantyCount>=1 && str_contains($dashboard['body'],$warrantyCard)
+        && $warrantyList['code']===200 && str_contains($warrantyList['body'],'value="'.Orders::WARRANTY_FILTER.'" selected')
+        && str_contains($warrantyList['body'],'>'.e($invoiceNumber).'</a>'),
+        'garansi: kartu membuka filter yang masih memuat servis pada hari terakhir garansi');
+
     Database::query('UPDATE service_orders SET warranty_date=? WHERE id=?',[$yesterday,$orderId]);
+    $expiredWarrantyList=$administrator->request('orders','GET',[],$warrantyFilter);
+    check((int)Orders::summary($admin)['warranty']===$warrantyCount-1 && $expiredWarrantyList['code']===200
+        && str_contains($expiredWarrantyList['body'],'Servis tidak ditemukan'),
+        'garansi: servis kedaluwarsa keluar dari hitungan dan daftar Bergaransi');
     $post['submission_key']=token();
     $expired=$owner->request('order','GET',[],$params)['body'];
     check(!str_contains($expired,'Ajukan Komplain') && str_contains($expired,'Disetujui')

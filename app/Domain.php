@@ -176,6 +176,7 @@ final class Bookings {
 }
 final class Orders {
     public const COMPLETED_STATUSES=['Selesai','Sudah Diambil'];
+    public const WARRANTY_FILTER='warranty';
     public const STATUS_GROUPS=[
         'new'=>['Menunggu Konfirmasi','Diterima'],
         'working'=>['Menunggu Konfirmasi','Diterima','Dalam Pengerjaan','Menunggu Sparepart'],
@@ -187,7 +188,20 @@ final class Orders {
     public const ACCESSORIES=['Kabel Power','Remote','Adaptor / Charger','Battery','Bracket'];
     public static function customer(array $actor): ?array { return Database::one('SELECT c.*,u.phone FROM customers c JOIN users u ON u.id=c.user_id WHERE c.user_id=? AND c.deleted_at IS NULL',[$actor['id']]); }
     public static function isComplete(array $order): bool { return in_array($order['status']??'',self::COMPLETED_STATUSES,true); }
-    public static function validStatusFilter(string $status): bool { return $status==='' || isset(self::STATUS_GROUPS[$status]) || in_array($status,self::STATUSES,true); }
+    public static function hasActiveWarranty(array $order): bool {
+        $today=Clock::today();
+        return self::isComplete($order)
+            && !empty($order['completed_date']) && $order['completed_date']<=$today
+            && !empty($order['warranty_date']) && $order['warranty_date']>=$today;
+    }
+    private static function activeWarrantyFilter(): array {
+        $today=Clock::today();
+        $statuses=implode(',',array_fill(0,count(self::COMPLETED_STATUSES),'?'));
+        return ["s.status IN ($statuses) AND s.completed_date<=? AND s.warranty_date>=?",[...self::COMPLETED_STATUSES,$today,$today]];
+    }
+    public static function validStatusFilter(string $status): bool {
+        return $status==='' || $status===self::WARRANTY_FILTER || isset(self::STATUS_GROUPS[$status]) || in_array($status,self::STATUSES,true);
+    }
     public static function get(int $id,array $actor,bool $lock=false): ?array {
         $sql='SELECT s.*,c.user_id FROM service_orders s JOIN customers c ON c.id=s.customer_id WHERE s.id=?'; $p=[$id];
         if ($actor['role']!=='admin') { $sql.=' AND c.user_id=? AND c.deleted_at IS NULL'; $p[]=$actor['id']; }
@@ -365,11 +379,12 @@ final class Orders {
         });
     }
     public static function summary(array $actor): array {
+        [$activeWarranty,$params]=self::activeWarrantyFilter();
         $counts=[
             "COALESCE(SUM(s.status='Menunggu Konfirmasi'),0) waiting",
             "COALESCE(SUM(s.status='Dibatalkan'),0) cancelled",
+            "COUNT(CASE WHEN $activeWarranty THEN 1 END) warranty",
         ];
-        $params=[];
         foreach (self::STATUS_GROUPS as $group=>$statuses) {
             $placeholders=implode(',',array_fill(0,count($statuses),'?'));
             $counts[]="COALESCE(SUM(s.status IN ($placeholders)),0) AS `$group`";
@@ -415,7 +430,11 @@ final class Orders {
             $where[]='(s.invoice_number LIKE ? OR s.customer_name LIKE ? OR s.contact_phone LIKE ? OR u.phone LIKE ? OR s.item_name LIKE ? OR s.brand LIKE ? OR s.model LIKE ?'.$currentName.')';
             if ($currentName!=='') $params[]=$search;
         }
-        if ($status) {
+        if ($status===self::WARRANTY_FILTER) {
+            [$activeWarranty,$warrantyParams]=self::activeWarrantyFilter();
+            $where[]=$activeWarranty;
+            array_push($params,...$warrantyParams);
+        } elseif ($status) {
             if (!self::validStatusFilter($status)) throw new ValidationException('Filter status tidak valid.');
             $statuses=self::STATUS_GROUPS[$status]??[$status];
             $where[]='s.status IN ('.implode(',',array_fill(0,count($statuses),'?')).')';

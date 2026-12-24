@@ -9,13 +9,6 @@ final class ServiceComplaints {
     ];
     public const REASON_LIMIT = 4000;
 
-    public static function canSubmit(array $order): bool {
-        $today=Clock::today();
-        return Orders::isComplete($order)
-            && !empty($order['completed_date']) && $order['completed_date']<=$today
-            && !empty($order['warranty_date']) && $order['warranty_date']>=$today;
-    }
-
     public static function submit(int $orderId,array $data,array $actor): void {
         if ($actor['role']!=='customer') throw new ValidationException('Hanya konsumen yang dapat mengajukan komplain.');
         $key=Validate::key($data['submission_key']??null);
@@ -28,7 +21,7 @@ final class ServiceComplaints {
             $order=Orders::get($orderId,$actor,true);
             if (!$order) throw new ValidationException('Servis tidak ditemukan.');
             if (Database::one('SELECT id FROM service_complaints WHERE service_order_id=? AND submission_key=?',[$orderId,$key])) return;
-            if (!self::canSubmit($order)) throw new ValidationException('Pengajuan komplain hanya tersedia selama masa garansi servis berlaku.');
+            if (!Orders::hasActiveWarranty($order)) throw new ValidationException('Pengajuan komplain hanya tersedia selama masa garansi servis berlaku.');
             Database::query('INSERT INTO service_complaints(service_order_id,submission_key,reason) VALUES (?,?,?)',[$orderId,$key,$reason]);
         });
     }

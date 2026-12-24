@@ -17,6 +17,7 @@ if (!is_numeric($cancelledCount)) {
     ['Selesai',$stats['done'],url('orders',['status'=>'done'])],
     ['Komplain',$complaintCount,url('complaints')],
     ['Dibatalkan',(int)$cancelledCount,url('orders',['status'=>'Dibatalkan'])],
+    ['Bergaransi',$stats['warranty'],url('orders',['status'=>Orders::WARRANTY_FILTER])],
 ] as [$label,$value,$href]): ?>
 <a class="stat-card" href="<?=e($href)?>"><p><?=e($label)?></p><strong><?=e($value)?></strong></a>
 <?php endforeach; ?></section>

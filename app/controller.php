@@ -129,7 +129,7 @@ if ($page==='complaint-new') {
             if (!$order) abort_page(404);
         }
     }
-    $canSubmit=ServiceComplaints::canSubmit($order);
+    $canSubmit=Orders::hasActiveWarranty($order);
     if (!$canSubmit && !$error) {
         $error='Pengajuan komplain hanya tersedia selama masa garansi servis berlaku.';
         http_response_code(422);

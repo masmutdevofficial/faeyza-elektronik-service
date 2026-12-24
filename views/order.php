@@ -2,7 +2,7 @@
 $title = 'Detail servis';
 $unallocated = array_filter($available, fn ($part) => (int)$part['allocated'] === 0);
 $canAddPart = $user['role'] === 'admin' && $unallocated && $order['status'] !== 'Dibatalkan';
-$canSubmitComplaint = $user['role'] === 'customer' && ServiceComplaints::canSubmit($order);
+$canSubmitComplaint = $user['role'] === 'customer' && Orders::hasActiveWarranty($order);
 $useSearchableSelects = $canAddPart;
 require ROOT.'/views/header.php';
 ?>

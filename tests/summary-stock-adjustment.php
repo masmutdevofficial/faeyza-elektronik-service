@@ -24,7 +24,7 @@ try {
     check(array_sum(array_map('intval',Orders::summary($admin)))===0&&Orders::listing($admin)===[],'30 semua konsumen dihapus menghasilkan semua hitungan servis nol');
     $fixEmpty=$fixHttp->request('dashboard');
     preg_match_all('~<a class="stat-card"[^>]*><p>[^<]+</p><strong>(\d+)</strong>~',$fixEmpty['body'],$fixEmptyCards);
-    check($fixEmpty['code']===200&&$fixEmptyCards[1]===array_fill(0,6,'0')&&str_contains($fixEmpty['body'],'Belum ada servis'),'30 HTTP seluruh kartu nol dan empty state setelah semua konsumen dihapus');
+    check($fixEmpty['code']===200&&$fixEmptyCards[1]===array_fill(0,7,'0')&&str_contains($fixEmpty['body'],'Belum ada servis'),'30 HTTP seluruh kartu nol dan empty state setelah semua konsumen dihapus');
     check((int)Database::one('SELECT COUNT(*) n FROM customers WHERE deleted_at IS NULL')['n']===0&&$fixHttp->request('invoice','GET',[],['id'=>$fixOrders['Selesai']])['code']===200,'30 menghapus semua konsumen tetap mempertahankan invoice dan relasi');
 } finally { foreach($fixActiveCustomers as $fixRow)RecordDeletion::change('customer',(int)$fixRow['id'],false,$admin); }
 
