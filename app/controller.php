@@ -2,11 +2,11 @@
 declare(strict_types=1);
 $page=$_GET['page']??'dashboard';
 if (!is_string($page)) abort_page(404);
-$routes=['login','admin-login','register','logout','account','contact','bookings','booking-cancel','complaints','complaint-new','revenue','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','invoice-pdf','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit','part-categories'];
+$routes=['login','admin-login','register','logout','account','contact','bookings','booking-cancel','complaints','complaint-new','complaint-delete','revenue','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','dashboard','orders','invoices','service-new','service-edit','service-status','order','invoice','invoice-pdf','success','customers','customer','customer-new','customer-edit','parts','part','part-new','part-edit','part-categories'];
 if (!in_array($page,$routes,true)) abort_page(404);
 $method=$_SERVER['REQUEST_METHOD'];
 if (!in_array($method,['GET','POST'],true)) { header('Allow: GET, POST'); abort_page(405); }
-$adminRoutes=['bookings','complaints','revenue','customers','customer','customer-new','customer-edit','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','parts','part','part-new','part-edit','part-categories','service-edit','service-status'];
+$adminRoutes=['bookings','complaints','complaint-delete','revenue','customers','customer','customer-new','customer-edit','customer-password','customer-delete','customer-restore','invoice-delete','part-delete','part-restore','parts','part','part-new','part-edit','part-categories','service-edit','service-status'];
 $user=current_user();
 if (!in_array($page,['login','admin-login','register'],true)) $user=require_login(in_array($page,$adminRoutes,true)?'admin-login':'login');
 if (in_array($page,$adminRoutes,true)) $user=require_admin();
@@ -137,8 +137,25 @@ if ($page==='complaint-new') {
     $submissionKey=$method==='GET' ? token() : ($data['submission_key']??'');
     render('complaint-new',compact('order','data','error','canSubmit','submissionKey')); return;
 }
-if ($page==='complaints') {
+if ($page==='complaints' || $page==='complaint-delete') {
     $p=max(1,min(100000,(int)(is_scalar($_GET['p']??1)?($_GET['p']??1):1)));
+    if ($page==='complaint-delete') {
+        $complaint=ServiceComplaints::rejected($id,$user);
+        if (!$complaint) abort_page(404);
+        if ($method==='POST') {
+            try {
+                if (($_POST['confirm']??'')!=='1') throw new ValidationException('Centang konfirmasi penghapusan.');
+                RecordDeletion::purgeRejectedComplaint($id,$user);
+                if ($p>1 && !ServiceComplaints::listing($p,$user)) $p--;
+                flash('Komplain berhasil dihapus.');
+                redirect('complaints',['p'=>$p]);
+            } catch (ValidationException $e) {
+                $error=$e->getMessage();
+                http_response_code(422);
+            }
+        }
+        render('complaint-delete',compact('complaint','error','p')); return;
+    }
     if ($method==='POST') {
         try {
             ServiceComplaints::review($id,$_POST['decision']??null,$user);

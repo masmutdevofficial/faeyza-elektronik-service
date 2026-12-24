@@ -30,7 +30,13 @@ Masukkan password unik minimal 6 karakter melalui stdin privat ketika diminta. J
 
 ## Verifikasi dan pemeliharaan
 
-Untuk volume yang sudah ada, buat cadangan privat, jalankan migrasi v11, lalu jalankan `database/runtime-delete-permissions.sql` melalui akun administrator database Faeyza. Skrip ini memberi hak DELETE pada `service_order_parts`, `service_orders`, `record_events`, `customers`, `users`, `login_limits`, dan `spare_part_categories` untuk akun `faeyza_runtime`. Inisialisasi otomatis menerapkan izin ini pada volume baru. Langkah untuk shared hosting ada di [panduan penghapusan data](docs/PENGHAPUSAN-DATA.md).
+Untuk volume yang sudah ada, buat cadangan privat, jalankan migrasi v11, lalu jalankan `database/runtime-delete-permissions.sql` melalui akun administrator database Faeyza. Inisialisasi otomatis menerapkan izin ini pada volume baru. Langkah untuk shared hosting ada di [panduan penghapusan data](docs/PENGHAPUSAN-DATA.md).
+
+Jika database sudah menggunakan skema v11 dan izin runtime lainnya sudah tersedia, aktifkan penghapusan komplain dengan memberi akun runtime izin DELETE pada tabel `service_complaints`.
+
+```sql
+GRANT DELETE ON `faeyza_service`.`service_complaints` TO 'faeyza_runtime'@'%';
+```
 
 Migrasi v4 menambahkan `spare_parts.part_type` (teks maksimum 180 karakter, nilai awal kosong untuk data lama). Sebelum merilis kode yang memakai tipe sparepart, backup privat **database Faeyza saja**, lalu jalankan `php bin/migrate.php --only-db=faeyza_service` memakai akun migrasi Faeyza. Target harus sama dengan DB_NAME; jangan mengubah database aplikasi lain atau memberi ALTER kepada akun runtime. Jalankan `php bin/doctor.php` dengan akun runtime setelah migrasi, lalu redeploy resource Faeyza. Stok, SKU, pemakaian, dan histori lama dipertahankan; keterangan pemasok lama tidak diubah menjadi tipe. Prosedur shared hosting dan phpMyAdmin ada di [docs/TIPE-SPAREPART.md](docs/TIPE-SPAREPART.md).
 

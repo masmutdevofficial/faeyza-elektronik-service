@@ -44,6 +44,13 @@ final class ServiceComplaints {
             ORDER BY c.status,c.id DESC LIMIT 20 OFFSET '.(($page-1)*20));
     }
 
+    public static function rejected(int $id,array $actor): ?array {
+        Auth::admin($actor);
+        return Database::one("SELECT c.reason,s.invoice_number,s.customer_name
+            FROM service_complaints c JOIN service_orders s ON s.id=c.service_order_id
+            WHERE c.id=? AND c.status='rejected'",[$id]);
+    }
+
     public static function review(int $id,mixed $decision,array $actor): void {
         Auth::admin($actor);
         if (!in_array($decision,['approved','rejected'],true)) throw new ValidationException('Keputusan komplain tidak valid.');

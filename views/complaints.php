@@ -26,6 +26,11 @@
                             </form>
                         <?php else: ?>
                             <?=e(booking_label($complaint['reviewed_at']))?>
+                            <?php if ($complaint['status']==='rejected'): ?>
+                                <div>
+                                    <a class="button danger-outline" href="<?=e(url('complaint-delete',['id'=>$complaint['id'],'p'=>$p]))?>">Hapus</a>
+                                </div>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </td>
                 </tr>

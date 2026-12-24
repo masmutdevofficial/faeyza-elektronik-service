@@ -10,6 +10,14 @@ final class RecordDeletion {
             self::eraseOrderLocked($order,$actor);
         });
     }
+    public static function purgeRejectedComplaint(int $id,array $actor): void {
+        Auth::admin($actor);
+        self::deleteTransaction(function () use ($id) {
+            $deleted=Database::query("DELETE FROM service_complaints WHERE id=? AND status='rejected'",[$id]);
+            if ($deleted->affected_rows!==1) throw new ValidationException('Komplain yang ditolak tidak ditemukan.');
+        });
+    }
+
     public static function purgeCustomer(int $id,array $actor): void {
         Auth::admin($actor);
         self::deleteTransaction(function() use($id,$actor) {

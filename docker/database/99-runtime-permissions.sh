@@ -16,4 +16,5 @@ GRANT DELETE ON `faeyza_service`.`customers` TO 'faeyza_runtime'@'%';
 GRANT DELETE ON `faeyza_service`.`users` TO 'faeyza_runtime'@'%';
 GRANT DELETE ON `faeyza_service`.`login_limits` TO 'faeyza_runtime'@'%';
 GRANT DELETE ON `faeyza_service`.`spare_part_categories` TO 'faeyza_runtime'@'%';
+GRANT DELETE ON `faeyza_service`.`service_complaints` TO 'faeyza_runtime'@'%';
 SQL

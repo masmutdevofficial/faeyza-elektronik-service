@@ -57,6 +57,14 @@ declare(strict_types=1);
         && str_contains($list['body'],'Suara juga terputus.'),'komplain: admin dapat membaca alasan yang dirender dengan aman');
     $ids=array_column(Database::all('SELECT id FROM service_complaints WHERE service_order_id=? ORDER BY id',[$orderId]),'id');
     $csrf=$administrator->form('complaints');
+    $deleteApproved=['id'=>$ids[0],'p'=>1];
+    $deleteRejected=['id'=>$ids[1],'p'=>1];
+    $deleteForm=['csrf'=>$csrf,'confirm'=>'1'];
+    check(!str_contains($list['body'],e(url('complaint-delete',$deleteApproved)))
+        && $administrator->request('complaint-delete','POST',$deleteForm,$deleteApproved)['code']===404,
+        'komplain: pengajuan menunggu persetujuan tidak dapat dihapus');
+    rejects(fn()=>RecordDeletion::purgeRejectedComplaint((int)$ids[0],$admin),
+        'komplain: operasi hapus menolak pengajuan yang masih menunggu persetujuan');
     check($administrator->request('complaints','POST',['csrf'=>$csrf,'decision'=>'approved'],['id'=>$ids[0]])['code']===303
         && $administrator->request('complaints','POST',['csrf'=>$csrf,'decision'=>'rejected'],['id'=>$ids[1]])['code']===303
         && $administrator->request('complaints','POST',['csrf'=>$csrf,'decision'=>'rejected'],['id'=>$ids[0]])['code']===422,
@@ -76,4 +84,30 @@ declare(strict_types=1);
     check(!str_contains($expired,'Ajukan Komplain') && str_contains($expired,'Disetujui')
         && $owner->request('complaint-new','POST',$post,$params)['code']===422
         && count(ServiceComplaints::history($orderId))===2,'komplain: server menolak pengajuan baru setelah garansi kedaluwarsa dan riwayat tetap terlihat');
+
+    $reviewedList=$administrator->request('complaints')['body'];
+    check(str_contains($reviewedList,e(url('complaint-delete',$deleteRejected)))
+        && !str_contains($reviewedList,e(url('complaint-delete',$deleteApproved)))
+        && $administrator->request('complaint-delete','POST',$deleteForm,$deleteApproved)['code']===404,
+        'komplain: tombol Hapus hanya ditampilkan untuk pengajuan Ditolak');
+    rejects(fn()=>RecordDeletion::purgeRejectedComplaint((int)$ids[0],$admin),
+        'komplain: operasi hapus menolak pengajuan yang sudah disetujui');
+    $confirmPage=$administrator->request('complaint-delete','GET',[],$deleteRejected);
+    check($confirmPage['code']===200 && str_contains($confirmPage['body'],$post['reason'])
+        && count(ServiceComplaints::history($orderId))===2
+        && $administrator->request('complaint-delete','POST',['csrf'=>$csrf],$deleteRejected)['code']===422,
+        'komplain: membuka konfirmasi tidak menghapus dan penghapusan wajib dikonfirmasi');
+    check($owner->request('complaint-delete','POST',['csrf'=>$post['csrf'],'confirm'=>'1'],$deleteRejected)['code']===403
+        && $administrator->request('complaint-delete','POST',['confirm'=>'1'],$deleteRejected)['code']===419,
+        'komplain: penghapusan dilindungi hak akses admin dan CSRF');
+    $deleted=$administrator->request('complaint-delete','POST',$deleteForm,$deleteRejected);
+    $remaining=ServiceComplaints::history($orderId);
+    $afterDelete=$owner->request('order','GET',[],$params);
+    $listAfterDelete=$administrator->request('complaints');
+    check($deleted['code']===303 && str_contains($deleted['headers'],'page=complaints')
+        && array_column($remaining,'status')===['approved']
+        && !str_contains($afterDelete['body'],$post['reason']) && str_contains($afterDelete['body'],'Disetujui')
+        && !str_contains($listAfterDelete['body'],$post['reason'])
+        && Database::one('SELECT COUNT(*) n FROM service_orders')['n']===$orderCount,
+        'komplain: admin menghapus pengajuan Ditolak dari daftar dan riwayat tanpa menghapus servis asal');
 })();
