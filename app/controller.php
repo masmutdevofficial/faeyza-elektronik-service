@@ -129,9 +129,10 @@ if ($page==='complaint-new') {
             if (!$order) abort_page(404);
         }
     }
-    $canSubmit=Orders::hasActiveWarranty($order);
+    $submissionError=ServiceComplaints::submissionError($order);
+    $canSubmit=$submissionError===null;
     if (!$canSubmit && !$error) {
-        $error='Pengajuan komplain hanya tersedia selama masa garansi servis berlaku.';
+        $error=$submissionError;
         http_response_code(422);
     }
     $submissionKey=$method==='GET' ? token() : ($data['submission_key']??'');

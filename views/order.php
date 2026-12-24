@@ -2,7 +2,9 @@
 $title = 'Detail servis';
 $unallocated = array_filter($available, fn ($part) => (int)$part['allocated'] === 0);
 $canAddPart = $user['role'] === 'admin' && $unallocated && $order['status'] !== 'Dibatalkan';
-$canSubmitComplaint = $user['role'] === 'customer' && Orders::hasActiveWarranty($order);
+$activeCustomerWarranty = $user['role'] === 'customer' && Orders::hasActiveWarranty($order);
+$pendingComplaint = $activeCustomerWarranty && in_array('pending',array_column($complaints,'status'),true);
+$canSubmitComplaint = $activeCustomerWarranty && !$pendingComplaint;
 $useSearchableSelects = $canAddPart;
 require ROOT.'/views/header.php';
 ?>
@@ -34,6 +36,9 @@ require ROOT.'/views/header.php';
 <?php if ($user['role']==='customer' && $complaints): ?>
 <section class="panel">
     <div class="panel-heading"><h2>Komplain garansi</h2></div>
+    <?php if ($pendingComplaint): ?>
+        <p class="notice">Pengajuan baru tersedia setelah komplain yang menunggu persetujuan diputuskan atau dibatalkan.</p>
+    <?php endif; ?>
     <div class="table-scroll"><table>
         <thead><tr><th>TANGGAL PENGAJUAN</th><th>ALASAN KOMPLAIN</th><th>STATUS</th></tr></thead>
         <tbody>

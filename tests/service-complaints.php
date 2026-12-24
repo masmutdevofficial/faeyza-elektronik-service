@@ -49,31 +49,41 @@ declare(strict_types=1);
         && count(ServiceComplaints::history($orderId))===1,'komplain: kirim ulang formulir yang sama tidak menduplikasi pengajuan');
     $post['submission_key']=token();
     $post['reason']='Suara juga terputus.';
-    check($owner->request('complaint-new','POST',$post,$params)['code']===303
-        && count(ServiceComplaints::history($orderId))===2,'komplain: servis yang sama dapat menerima beberapa pengajuan');
+    $blockedForm=$owner->request('complaint-new','GET',[],$params);
+    $blockedPost=$owner->request('complaint-new','POST',$post,$params);
+    $pendingDetail=$owner->request('order','GET',[],$params)['body'];
+    check($blockedForm['code']===422 && !str_contains($blockedForm['body'],'name="submission_key"')
+        && $blockedPost['code']===422 && str_contains($blockedPost['body'],'Masih ada komplain yang menunggu persetujuan')
+        && !str_contains($pendingDetail,'>Ajukan Komplain</a>') && count(ServiceComplaints::history($orderId))===1,
+        'komplain: tombol dan server memblokir pengajuan kedua selama pengajuan pertama masih menunggu');
 
     $list=$administrator->request('complaints');
-    check($list['code']===200 && str_contains($list['body'],'Layar kembali gelap &lt;setelah dinyalakan&gt;')
-        && str_contains($list['body'],'Suara juga terputus.'),'komplain: admin dapat membaca alasan yang dirender dengan aman');
-    $ids=array_column(Database::all('SELECT id FROM service_complaints WHERE service_order_id=? ORDER BY id',[$orderId]),'id');
-    $reviewUrl=preg_quote(e(url('complaints',['id'=>$ids[0],'p'=>1])),'~');
+    check($list['code']===200 && str_contains($list['body'],'Layar kembali gelap &lt;setelah dinyalakan&gt;'),
+        'komplain: admin dapat membaca alasan yang dirender dengan aman');
+    $firstId=(int)(ServiceComplaints::history($orderId)[0]['id']??0);
+    $reviewUrl=preg_quote(e(url('complaints',['id'=>$firstId,'p'=>1])),'~');
     preg_match_all('~<form\b[^>]*action="'.$reviewUrl.'"[^>]*>(.*?)</form>~s',$list['body'],$reviewForms);
     check(count($reviewForms[1])===2
         && str_contains($reviewForms[1][0],'<input type="hidden" name="decision" value="approved">')
         && str_contains($reviewForms[1][1],'<input type="hidden" name="decision" value="rejected">'),
         'komplain: setiap form review membawa keputusan meskipun tombol submit dinonaktifkan');
     $csrf=$administrator->form('complaints');
-    $deleteApproved=['id'=>$ids[0],'p'=>1];
-    $deleteRejected=['id'=>$ids[1],'p'=>1];
+    $deleteApproved=['id'=>$firstId,'p'=>1];
     $deleteForm=['csrf'=>$csrf,'confirm'=>'1'];
     check(!str_contains($list['body'],e(url('complaint-delete',$deleteApproved)))
         && $administrator->request('complaint-delete','POST',$deleteForm,$deleteApproved)['code']===404,
         'komplain: pengajuan menunggu persetujuan tidak dapat dihapus');
-    rejects(fn()=>RecordDeletion::purgeRejectedComplaint((int)$ids[0],$admin),
+    rejects(fn()=>RecordDeletion::purgeRejectedComplaint($firstId,$admin),
         'komplain: operasi hapus menolak pengajuan yang masih menunggu persetujuan');
-    check($administrator->request('complaints','POST',['csrf'=>$csrf,'decision'=>'approved'],['id'=>$ids[0]])['code']===303
-        && $administrator->request('complaints','POST',['csrf'=>$csrf,'decision'=>'rejected'],['id'=>$ids[1]])['code']===303
-        && $administrator->request('complaints','POST',['csrf'=>$csrf,'decision'=>'rejected'],['id'=>$ids[0]])['code']===422,
+    check($administrator->request('complaints','POST',['csrf'=>$csrf,'decision'=>'approved'],['id'=>$firstId])['code']===303
+        && $owner->request('complaint-new','POST',$post,$params)['code']===303
+        && array_column(ServiceComplaints::history($orderId),'status')===['pending','approved'],
+        'komplain: servis bisa menerima pengajuan berikutnya setelah komplain disetujui');
+    $ids=array_column(Database::all('SELECT id FROM service_complaints WHERE service_order_id=? ORDER BY id',[$orderId]),'id');
+    $deleteRejected=['id'=>$ids[1],'p'=>1];
+    check($administrator->request('complaints','POST',['csrf'=>$csrf,'decision'=>'rejected'],['id'=>$ids[1]])['code']===303
+        && $administrator->request('complaints','POST',['csrf'=>$csrf,'decision'=>'rejected'],['id'=>$firstId])['code']===422
+        && $owner->request('complaint-new','GET',[],$params)['code']===200,
         'komplain: admin dapat menyetujui dan menolak setiap pengajuan satu kali');
     $history=$owner->request('order','GET',[],$params)['body'];
     check(str_contains($history,'Disetujui') && str_contains($history,'Ditolak')
@@ -179,4 +189,15 @@ declare(strict_types=1);
         && $administrator->request('complaints','POST',['csrf'=>$csrf,'decision'=>'approved'],$cancelParams)['code']===422
         && $administrator->request('complaint-delete','POST',$deleteForm,$cancelParams)['code']===404,
         'komplain: pembatalan terlihat bagi admin dan pengajuan tidak dapat diputuskan atau dihapus sebagai penolakan');
+    Database::query('UPDATE service_orders SET warranty_date=? WHERE id=?',[$today,$cancelOrderId]);
+    check($owner->request('complaint-new','GET',[],$cancelOrderParams)['code']===200,
+        'komplain: pengajuan yang dibatalkan membuka kembali formulir selama garansi aktif');
+    $race=concurrent([
+        ['complaint-submit',$ownerId,$cancelOrderId,0,token()],
+        ['complaint-submit',$ownerId,$cancelOrderId,0,token()],
+    ]);
+    check(count(array_filter($race,fn($result)=>$result['ok']??false))===1
+        && count(array_filter($race,fn($result)=>str_contains($result['error']??'','komplain yang menunggu persetujuan')))===1
+        && array_column(ServiceComplaints::history($cancelOrderId),'status')===['pending','cancelled'],
+        'komplain: dua pengajuan bersamaan hanya menyimpan satu komplain menunggu persetujuan');
 })();

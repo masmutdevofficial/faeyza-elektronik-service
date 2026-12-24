@@ -10,6 +10,14 @@ final class ServiceComplaints {
     ];
     public const REASON_LIMIT = 4000;
 
+    public static function submissionError(array $order): ?string {
+        if (!Orders::hasActiveWarranty($order)) return 'Pengajuan komplain hanya tersedia selama masa garansi servis berlaku.';
+        if (Database::one("SELECT id FROM service_complaints WHERE service_order_id=? AND status='pending' LIMIT 1",[$order['id']])) {
+            return 'Masih ada komplain yang menunggu persetujuan untuk servis ini.';
+        }
+        return null;
+    }
+
     public static function submit(int $orderId,array $data,array $actor): void {
         if ($actor['role']!=='customer') throw new ValidationException('Hanya konsumen yang dapat mengajukan komplain.');
         $key=Validate::key($data['submission_key']??null);
@@ -22,7 +30,9 @@ final class ServiceComplaints {
             $order=Orders::get($orderId,$actor,true);
             if (!$order) throw new ValidationException('Servis tidak ditemukan.');
             if (Database::one('SELECT id FROM service_complaints WHERE service_order_id=? AND submission_key=?',[$orderId,$key])) return;
-            if (!Orders::hasActiveWarranty($order)) throw new ValidationException('Pengajuan komplain hanya tersedia selama masa garansi servis berlaku.');
+            // Kunci baris servis di atas menserialisasi pengajuan baru untuk servis yang sama.
+            $error=self::submissionError($order);
+            if ($error!==null) throw new ValidationException($error);
             Database::query('INSERT INTO service_complaints(service_order_id,submission_key,reason) VALUES (?,?,?)',[$orderId,$key,$reason]);
         });
     }

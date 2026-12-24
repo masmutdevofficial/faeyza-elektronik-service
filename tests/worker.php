@@ -17,6 +17,9 @@ try {
         echo json_encode(['ok'=>true,'invoice'=>Orders::get($id,$actor)['invoice_number']]);
     } elseif($mode==='quick-status') {
         Orders::changeStatus((int)$order,['revision'=>$part,'new_status'=>$target],$actor); echo json_encode(['ok'=>true]);
+    } elseif($mode==='complaint-submit') {
+        ServiceComplaints::submit((int)$order,['submission_key'=>$target,'reason'=>'Uji pengajuan komplain bersamaan'],$actor);
+        echo json_encode(['ok'=>true]);
     } elseif($mode==='archive-part') {
         RecordDeletion::change('part',(int)$part,true,$actor); echo json_encode(['ok'=>true]);
     } elseif($mode==='receive-part') {
