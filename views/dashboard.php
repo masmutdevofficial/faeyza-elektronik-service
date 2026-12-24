@@ -1,6 +1,13 @@
 <?php $admin=$user['role']==='admin'; $title=$admin?'Ringkasan':'Servis Anda'; require ROOT.'/views/header.php'; ?>
 <div class="page-heading"><h1><?=e($title)?></h1><?php if($admin||$recent): ?><a class="button" href="<?=e(url('service-new'))?>"><?=mdi('plus')?> Servis baru</a><?php endif; ?></div>
 <?php if($admin): ?>
+<?php
+$cancelledCount=$stats['cancelled']??null;
+if (!is_numeric($cancelledCount)) {
+    // Pesanan di luar kelompok Baru, Dalam proses, dan Selesai berstatus Dibatalkan.
+    $cancelledCount=max(0,(int)$stats['total']-(int)$stats['new']-(int)$stats['working']-(int)$stats['done']);
+}
+?>
 <section class="queue-strip"><div><strong class="queue-count"><?=e($stats['waiting'])?></strong><div><h2>Menunggu konfirmasi</h2><a href="<?=e(url('orders',['status'=>'Menunggu Konfirmasi']))?>">Buka antrean <?=mdi('arrow-right')?></a></div></div><a class="queue-inventory" href="<?=e(url('parts',['low'=>'1']))?>"><?=mdi('package-variant-closed')?> <?=e($low)?> stok menipis <?=mdi('arrow-right')?></a></section>
 <section class="stat-grid" aria-label="Ringkasan servis">
 <?php foreach ([
@@ -9,7 +16,7 @@
     ['Dalam proses',$stats['working'],url('orders',['status'=>'working'])],
     ['Selesai',$stats['done'],url('orders',['status'=>'done'])],
     ['Komplain',$complaintCount,url('complaints')],
-    ['Dibatalkan',$stats['cancelled'],url('orders',['status'=>'Dibatalkan'])],
+    ['Dibatalkan',(int)$cancelledCount,url('orders',['status'=>'Dibatalkan'])],
 ] as [$label,$value,$href]): ?>
 <a class="stat-card" href="<?=e($href)?>"><p><?=e($label)?></p><strong><?=e($value)?></strong></a>
 <?php endforeach; ?></section>
